@@ -130,36 +130,41 @@ Clicking **`⚡ SIMULATE CRISIS MODE`** or triggering the Crisis state in the na
 
 ---
 
-## 🚀 Getting Started & Local Development
+## 🚀 Getting Started & How to Run
 
-### Prerequisites
-- **Node.js**: `v18.0.0` or higher (Node.js 20+ recommended)
-- **Package Manager**: `pnpm` (recommended), `npm`, or `yarn`
+### Option 1: Running the Next.js App (Requires Node.js)
 
-### Installation & Setup
+`npm` and `pnpm` are package managers bundled with **Node.js**. If you get `npm: The term 'npm' is not recognized`, you need to install Node.js first.
 
-1. **Clone the repository**:
+1. **Install Node.js**:
+   - Download & run the installer from **[nodejs.org](https://nodejs.org/)** (LTS version recommended).
+   - Reopen your terminal/PowerShell window after installation.
+
+2. **Install dependencies & start server**:
    ```bash
-   git clone https://github.com/KISHORE0709-LEO/Continuum.git
-   cd Continuum
-   ```
-
-2. **Install dependencies**:
-   ```bash
-   pnpm install
-   # or
    npm install
-   ```
-
-3. **Start the Next.js development server**:
-   ```bash
-   pnpm dev
-   # or
    npm run dev
    ```
 
-4. **Open in browser**:
-   Navigate to [http://localhost:3000](http://localhost:3000) to view the application.
+3. **Open in browser**:
+   Navigate to [http://localhost:3000](http://localhost:3000)
+
+---
+
+### Option 2: Running Standalone / Without Node.js (Easiest — No Install Needed)
+
+If you don't have Node.js installed yet, you can run the application immediately using any of these methods:
+
+#### Method A: Double-Click `index.html`
+1. Open File Explorer to `D:\Kishore\New_project\Continuum`
+2. Double-click **`index.html`** to launch it directly in Chrome, Edge, or Firefox.
+
+#### Method B: Using Python (Built-in Web Server)
+Run this command in PowerShell:
+```powershell
+python -m http.server 8080
+```
+Then open [http://localhost:8080](http://localhost:8080) in your browser.
 
 ---
 
