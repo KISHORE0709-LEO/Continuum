@@ -2,9 +2,11 @@
 
 > **A mutual capacity-sharing network for energy supply resilience for companies dependent on oil & gas shipped through the Strait of Hormuz.**
 
-![Continuum Architecture](https://img.shields.io/badge/Architecture-Web%20Standards%20(HTML5%2FCSS3%2FJS)-00e699)
-![Status](https://img.shields.io/badge/Network%20Status-Peacetime%20%2F%20Crisis%20Active-ff9f1c)
-![Compatibility](https://img.shields.io/badge/Compatibility-Windows%20%7C%20macOS%20%7C%20Linux-38bdf8)
+![Next.js](https://img.shields.io/badge/Framework-Next.js%2016%20(App%20Router)-000000?style=for-the-badge&logo=nextdotjs)
+![React](https://img.shields.io/badge/UI-React%2019-61DAFB?style=for-the-badge&logo=react)
+![Tailwind CSS](https://img.shields.io/badge/Styling-Tailwind%20CSS%20v4-38BDF8?style=for-the-badge&logo=tailwindcss)
+![TypeScript](https://img.shields.io/badge/Language-TypeScript%205.7-3178C6?style=for-the-badge&logo=typescript)
+![Status](https://img.shields.io/badge/Network%20Status-Calm%20%7C%20Monitoring%20%7C%20Crisis-ff9f1c?style=for-the-badge)
 
 ---
 
@@ -14,159 +16,173 @@ Energy refiners, chemical manufacturers, utilities, and logistics operators tran
 
 **Continuum** solves this through a pre-banked mutual capacity-sharing model:
 1. **Peacetime Mutual Banking**: Member corporations pre-commit their *own spare* shipping, storage, and pipeline allocation into a shared pool ahead of time, earning **Resilience Credits (RC)** for liquidity.
-2. **Instant AI Crisis Matching**: When a real crisis strikes, automated algorithms instantly match disrupted companies needing capacity with verified spare capacity held by network peers—executing swaps in minutes at pre-agreed peacetime credit rates rather than panic bidding on the open market.
+2. **Automated AI Crisis Matching**: When a real crisis strikes, automated algorithms match disrupted companies needing capacity with verified spare capacity held by network peers—executing swaps in minutes at pre-agreed peacetime credit rates rather than panic bidding on the open market.
 3. **Dual Operating States**: The entire platform features a real-time state engine that shifts visually and operationally between calm, cooperative **Peacetime** (`#070a10` Obsidian/Emerald) and high-urgency **Crisis Mode** (`#0a0607` Tactical Charcoal/Crimson).
 
 ---
 
-## 🛠️ System Architecture & Implementation Breakdown
+## 🛠️ Tech Stack & System Architecture
 
-Continuum is engineered using a clean, zero-dependency Web Standards architecture (HTML5, Vanilla CSS3 with Design Tokens, ES6 JavaScript Modules). It runs natively in any web browser on any operating system without requiring complex build tools or backend installations.
+Continuum is built as a full-stack, responsive web platform leveraging **Next.js 16 (App Router)**, **React 19**, **Tailwind CSS v4**, **TypeScript**, and **Shadcn UI** components.
 
+### Technology Stack
+- **Framework**: Next.js 16 (App Router, Server & Client Components)
+- **UI & Components**: React 19, Shadcn UI / Radix Primitives, Lucide Icons, `@base-ui/react`
+- **Styling**: Tailwind CSS v4, PostCSS, Custom CSS Variables & Glassmorphism Design Tokens
+- **Type Safety**: TypeScript 5.7
+- **State Management**: React Context (`AppStateProvider` in [`components/app-state.tsx`](file:///d:/Kishore/New_project/Continuum/components/app-state.tsx)) with `sessionStorage` persistence for user roles and real-time network states.
+
+### Project Structure
 ```
-d:/Kishore/New_project/Continuum/
-├── index.html                  # Main Single-Page Application (SPA) entry point
-├── README.md                   # Comprehensive project documentation & guide
-├── css/
-│   └── styles.css              # Design system tokens, glassmorphism, Peacetime & Crisis themes
-└── js/
-    ├── app.js                  # Central State Manager, Router, Event Bus & Crisis Controller
-    ├── data.js                 # Global domain datasets (Member companies, pool listings, audit logs)
-    ├── components/
-    │   ├── header.js           # Navigation bar, live Strait status indicator, role switcher, crisis toggle
-    │   ├── landing.js          # Public landing screen, live stats, interactive Strait map, comparison matrix
-    │   ├── auth.js             # Sign-up & Login modals, 4-point company verification guidance
-    │   ├── companyUser.js      # Company User workspace (8 operational tabs)
-    │   ├── companyAdmin.js     # Company Admin workspace (7 governance tabs & Crisis Confirmation)
-    │   └── platformAdmin.js    # Platform Admin workspace (6 command tabs & Crisis Control)
-    └── utils/
-        ├── rehearsalEngine.js  # Fire-drill simulation engine (7-day, 30-day, 60-day disruption math)
-        └── routeCalculator.js  # Comparative route finder math (Strait standard vs. Fujairah/Yanbu bypass)
+Continuum/
+├── app/                                  # Next.js App Router Pages & Layouts
+│   ├── globals.css                       # Design system tokens, Tailwind directives & theme CSS
+│   ├── layout.tsx                        # Root layout wrapping AppStateProvider & UI providers
+│   ├── page.tsx                          # Public Marketing Landing Page
+│   ├── login/page.tsx                    # Role-based Login portal (User, Company Admin, Platform Admin)
+│   ├── signup/page.tsx                   # Corporate Onboarding & 4-Point Verification Checklist
+│   └── dashboard/page.tsx                # Dynamic Dashboard Router (Renders role-specific workspace)
+├── components/                           # Modular React Components
+│   ├── app-state.tsx                     # Global App State Context (Auth session, Crisis state, Index)
+│   ├── brand.tsx                         # Continuum Brand Logo & Badge components
+│   ├── auth/
+│   │   └── auth-shell.tsx                # Responsive Layout Shell for Auth screens
+│   ├── marketing/                        # Public Landing Page Components
+│   │   ├── marketing-header.tsx          # Public Navigation Bar & Status Telemetry
+│   │   ├── hero.tsx                      # Hero banner with value proposition & quick CTAs
+│   │   ├── how-it-works.tsx              # 3-Step Process (Pre-commit, Earn Credits, Crisis Swap)
+│   │   ├── network-stats.tsx             # Real-time network statistics counter
+│   │   ├── why-different.tsx             # Interactive Comparison Matrix vs. Spot Markets & Insurance
+│   │   └── closing-cta.tsx               # Footer CTA & Links
+│   ├── dashboard/                        # Workspace Dashboards
+│   │   ├── dashboard-shell.tsx           # Shared Header bar, Navigation tabs, Status Indicator & Crisis Switcher
+│   │   ├── ui.tsx                        # Reusable dashboard widgets (Stat cards, Status badges)
+│   │   ├── user/                         # Company User Workspace & Tabs
+│   │   │   ├── user-dashboard.tsx        # Container for User view
+│   │   │   └── tabs.tsx                  # 8 Operational Tabs (Pool, Request, Route Finder, Group Bookings, etc.)
+│   │   ├── company-admin/                # Company Admin Workspace & Tabs
+│   │   │   ├── company-admin-dashboard.tsx # Container for Admin view
+│   │   │   └── tabs.tsx                  # 7 Governance Tabs (Approvals, Team, Crisis Center, Reports)
+│   │   └── platform/                     # Platform Admin Workspace & Tabs
+│   │       ├── platform-dashboard.tsx    # Container for Platform Admin view
+│   │       └── tabs.tsx                  # 6 Command Center Tabs (Verification, Crisis Control, AI Oversight)
+│   └── ui/                               # Reusable Design System UI Elements
+│       ├── avatar.tsx, badge.tsx, button.tsx, card.tsx, input.tsx, label.tsx
+│       ├── progress.tsx, select.tsx, separator.tsx, tabs.tsx, textarea.tsx
+├── lib/
+│   ├── data.ts                           # Global domain data models, types & mock dataset
+│   └── utils.ts                          # Tailwind class utility helpers (clsx, tailwind-merge)
+├── public/                               # Static media, icons, and placeholder assets
+├── index.html                            # Standalone static prototype entry point
+├── css/styles.css                        # Standalone CSS styles
+└── js/                                   # Standalone static JavaScript modules
 ```
 
 ---
 
-## ✨ Key Platform Features & Role Workspaces
+## ✨ Role-Based Workspaces & Key Features
 
-### 1. Landing / Public Experience (Peacetime Register)
-- **Bold Hero Statement**: *"When the Strait of Hormuz closes, open market capacity vanishes in 47 minutes."*
-- **Live Chokepoint Telemetry Map**: Dynamic interactive SVG map illustrating Persian Gulf & Gulf of Oman sea lanes, Habshan-Fujairah bypass pipeline path, and chokepoint AIS vessel density.
-- **Live Network Stats**: Real-time metrics displaying 142 Member Companies, 18.45M Barrels Pooled Capacity, 4.25M Resilience Credits, and Strait Closure Index.
-- **"Why Different" Matrix**: Comparison table contrasting *Traditional Spot Markets* vs. *Business Interruption Insurance* vs. *Continuum Mutual Capacity Network*.
+Continuum provides targeted, role-based command centers designed for energy supply chain stakeholders:
 
-### 2. Sign Up, Login & 4-Point Verification
-- **Application Form**: Collects Company Name, Industry Type (Refiner, Petrochemical, Utility, Shipping Operator), Primary Contact, Strait Exposure Description, and Initial Capacity Estimate.
-- **4-Point Verification Checklist**: Explains corporate entity verification, terminal/vessel audits, credit rating checks, and legal authorization required to maintain 100% pool liquidity trust.
+### 1. 🌐 Public Landing & Corporate Onboarding
+- **Live Strait Telemetry**: Strait Closure Index monitoring (Calm: 12, Monitoring: 34, Crisis: 91).
+- **Network Social Proof**: Real-time stats showcasing 412 Member Companies, 38.6M Barrels Pooled Capacity, and 1.28M Resilience Credits in circulation.
+- **Comparison Matrix**: Contrasts traditional open spot markets, business interruption insurance, and Continuum's mutual capacity sharing.
+- **4-Point Corporate Verification**: Rigorous corporate entity verification, terminal & vessel audits, credit checks, and legal authorization required for onboarding.
 
-### 3. Role-Based Navigation & Workspaces
+### 2. 🏢 Company User Workspace (*Logistics & Supply Leads*)
+- **Capacity Pool**: Search, filter, and browse peer listings across VLCC berths, Sohar deepwater storage, and Habshan-Fujairah pipeline allocations. Propose new capacity commitments.
+- **Request Capacity**: Submit physical capacity requests into the automated matching engine.
+- **Route Finder**: Evaluate comparative transportation options during chokepoint closures:
+  - *Habshan → Fujairah Pipeline* (+3–5 days, +18% cost)
+  - *Red Sea SUMED Transit* (+6–9 days, +27% cost)
+  - *Cape of Good Hope Reroute* (+18–24 days, +55% cost)
+- **Group Bookings**: Co-share 2.0M bbl VLCC supertanker shipments and storage syndicates with regional peers.
+- **Backup Deals**: View pre-signed conditional supply agreements ready for crisis activation.
+- **Crisis Rehearsal Engine**: Fire-drill simulation tool testing 7-day, 30-day, and 90-day closure scenarios with coverage analysis and stockpile recommendations.
+- **Notifications**: Activity stream and Strait chokepoint risk alerts.
 
-#### 🏢 Company User Workspace (*Elena Rostova — Logistics Lead*)
-- **Overview**: Personal credit reserve ($1,250,000 RC), active capacity commitments, pending request status.
-- **Capacity Pool**: Browse peer listings (VLCC supertankers, Fujairah deepwater storage, Red Sea pipeline slots) and propose adding spare company capacity.
-- **Request Capacity**: Submit physical capacity allocation requests into the AI matching engine.
-- **Route Finder**: Interactive comparative tool evaluating direct Strait transit vs. Fujairah bypass vs. Yanbu Red Sea pipeline vs. Cape of Good Hope reroute.
-- **Group Booking**: Join open syndicate bookings co-sharing 300k DWT VLCC shipments with regional refiner peers.
-- **Backup Deals**: View pre-arranged conditional supply agreements with plain-language terms.
-- **Crisis Rehearsal**: Fire-drill simulation tool! Test 7-day, 30-day, or 60-day disruption scenarios to calculate stock remaining, unmet deficit, net financial value saved, and pre-emptive action recommendations.
-- **Notifications**: Filterable activity stream and Strait chokepoint alerts.
+### 3. 👔 Company Admin Workspace (*VP Supply Chain & Executives*)
+- **Executive Summary**: Monitor total committed capacity (1.2M bbl), earned resilience credits ($3.4M RC), and team activities.
+- **Approvals Queue**: Review and approve/reject internal user commitments and capacity requests before network broadcast.
+- **Team Management**: User role assignment and invitation management.
+- **Group Booking Creation**: Create and lock in new syndicate shipping and storage deals.
+- **Legal Signing**: Digitally sign and authorize backup supply agreements.
+- **Crisis Confirmation Center**: Dedicated high-priority emergency tab featuring **1-Click Emergency Swap Execution**.
+- **Reports & Analytics**: Historical participation metrics, value preserved, and downloadable audit logs.
 
-#### 👔 Company Admin Workspace (*Tariq Al-Mansoor — VP Supply Chain*)
-- **Overview**: Executive summary, total committed capacity (1.2M bbl), earned credits ($3.4M RC), pending internal approvals, team activity.
-- **Approvals Queue**: Review and approve/reject internal user commitments and requests before publishing network-wide.
-- **Team Management**: User role permissions and team invitations.
-- **Group Booking Management**: Create and lock in new syndicate shipping deals.
-- **Backup Deals**: Formally approve and digitally sign conditional supply agreements.
-- **Crisis Confirmation Center (HIGH PRIORITY TAB)**: In Crisis Mode, this becomes the primary focus of the UI, displaying matched capacity pairs with a **1-Click Emergency Swap Execution button**.
-- **Reports**: Historical participation metrics, value preserved, downloadable audit reports.
-
-#### 🛡️ Platform Admin Workspace (*Marcus Vance — Chief Operations Director*)
-- **Network Health**: Global telemetry, member count, credit velocity, live signal stream.
-- **Company Verification**: Review and approve/reject newly registered companies with 4-point verification checks.
-- **Crisis Control Center**: Monitor 14 live telemetry signals (AIS, insurance premiums, naval alerts). Trigger network-wide Crisis Mode or override thresholds.
-- **AI Matching Oversight**: Monitor automated AI matching pairs, match confidence scores (e.g. 98.4%), and terminal compatibility.
-- **Audit Log**: Immutable ledger of all system transactions.
-- **Platform Analytics**: Global capacity growth trends and crisis performance metrics.
+### 4. 🛡️ Platform Admin Workspace (*Network Governance & Crisis Operations*)
+- **Global Network Health**: Telemetry feeds, membership velocity, credit distribution, and live network log stream.
+- **Verification Engine**: Review applicant credentials against 4-point compliance criteria.
+- **Crisis Control Center**: Monitor 14 live telemetry signals (AIS vessel tracking, insurance spot rates, naval advisories). Trigger network-wide Crisis Mode or override index thresholds.
+- **AI Matching Oversight**: Monitor matching confidence scores (94%+), inspect requester/supplier pairings, and resolve unmatched requests.
+- **Audit Ledger**: Immutable audit log tracking all network allocations, approvals, and state changes.
 
 ---
 
-## ⚡ The Crisis-Mode Metamorphosis (Signature Moment)
+## ⚡ Crisis-Mode Metamorphosis
 
-Clicking **`⚡ SIMULATE CRISIS MODE`** in the top navigation header bar triggers an instant real-time visual and operational shift:
-- **CSS Theme Transition**: Smooth design system update from calm dark obsidian & emerald (`#070a10` / `#00e699`) to high-contrast tactical charcoal & emergency crimson/amber (`#0a0607` / `#ff3b5c`).
-- **UI Simplification**: Non-essential tabs recede, and the highest-priority emergency action for each role becomes the dominant focus.
-- **Company Admin Focus**: The **Crisis Confirmation Center** takes center stage with a prominent 1-click execution card for matched Fujairah bypass storage.
+Clicking **`⚡ SIMULATE CRISIS MODE`** or triggering the Crisis state in the navigation header bar initiates an immediate, platform-wide transformation:
 
----
-
-## 🚀 How to Run This Website on Any Laptop or Computer
-
-Because Continuum is built using standard Web technologies, **it can be run on any Windows, macOS, or Linux computer using any method below**.
-
-### Method 1: Direct Browser Launch (Easiest — No Terminal Required)
-1. Open your File Explorer (Windows) or Finder (macOS).
-2. Navigate to `D:\Kishore\New_project\Continuum` (or your project folder).
-3. Double-click **`index.html`** to open it directly in Chrome, Edge, Firefox, or Safari.
+1. **Theme Shift**: Seamless transition from peaceful dark obsidian & emerald tokens (`#070a10` / `#00e699`) to tactical charcoal & emergency crimson/amber (`#0a0607` / `#ff3b5c`).
+2. **Focus Streamlining**: Non-critical dashboard views recede, placing the highest-urgency operational task for each role front and center.
+3. **Emergency Execution**: In Company Admin view, the **Crisis Confirmation Center** takes top priority with a prominent 1-click execution card to claim matched Fujairah bypass capacity.
 
 ---
 
-### Method 2: Using Python (Recommended Terminal Method)
-Python comes pre-installed on most macOS/Linux systems and is widely installed on Windows.
+## 🚀 Getting Started & Local Development
 
-1. Open Terminal (macOS/Linux) or Command Prompt / PowerShell (Windows).
-2. Navigate to the project directory:
+### Prerequisites
+- **Node.js**: `v18.0.0` or higher (Node.js 20+ recommended)
+- **Package Manager**: `pnpm` (recommended), `npm`, or `yarn`
+
+### Installation & Setup
+
+1. **Clone the repository**:
    ```bash
-   cd D:\Kishore\New_project\Continuum
+   git clone https://github.com/KISHORE0709-LEO/Continuum.git
+   cd Continuum
    ```
-3. Start Python's built-in lightweight HTTP server:
-   - **On Windows / Python 3**:
-     ```bash
-     python -m http.server 8080
-     ```
-   - **On macOS / Linux**:
-     ```bash
-     python3 -m http.server 8080
-     ```
-4. Open your browser and go to:
+
+2. **Install dependencies**:
+   ```bash
+   pnpm install
+   # or
+   npm install
    ```
-   http://localhost:8080
+
+3. **Start the Next.js development server**:
+   ```bash
+   pnpm dev
+   # or
+   npm run dev
    ```
+
+4. **Open in browser**:
+   Navigate to [http://localhost:3000](http://localhost:3000) to view the application.
 
 ---
 
-### Method 3: Using Node.js / `npx` (For Web Developers)
-If you have Node.js installed, you can launch a local server using `npx`:
+## 📜 Available NPM Scripts
 
-1. Open your terminal in the project directory:
-   ```bash
-   cd D:\Kishore\New_project\Continuum
-   ```
-2. Run `serve` or `http-server`:
-   ```bash
-   npx serve .
-   ```
-   *or*
-   ```bash
-   npx http-server -p 8080
-   ```
-3. Open the URL shown in your terminal (usually `http://localhost:3000` or `http://localhost:8080`).
+| Script | Command | Description |
+| :--- | :--- | :--- |
+| `dev` | `next dev` | Starts the Next.js development server with Hot Module Replacement (HMR) |
+| `build` | `next build` | Compiles and optimizes the Next.js application for production |
+| `start` | `next start` | Runs the compiled Next.js production server |
+| `lint` | `eslint .` | Runs ESLint to check for code quality and style compliance |
 
 ---
 
-### Method 4: VS Code Live Server Extension
-1. Open the `Continuum` folder in Visual Studio Code.
-2. Install the **Live Server** extension (by Ritwick Dey).
-3. Right-click `index.html` in the sidebar and select **"Open with Live Server"**.
+## 💻 Browser & System Compatibility
 
----
-
-## 💻 Browser & OS Compatibility
-
-- **Browsers Supported**: Google Chrome, Microsoft Edge, Mozilla Firefox, Apple Safari, Brave, Opera.
-- **Operating Systems**: Windows 10/11, macOS (Intel & Apple Silicon), Linux (Ubuntu, Fedora, Debian, Arch).
-- **Responsive Layout**: Fully responsive across Desktop (1920px+), Laptop (1366px), and Mobile/Tablet screens.
+- **Browsers**: Google Chrome, Microsoft Edge, Mozilla Firefox, Apple Safari, Brave, Opera.
+- **Operating Systems**: Windows 10/11, macOS (Intel & Apple Silicon), Linux.
+- **Responsive Layout**: Fully responsive across Mobile, Tablet, Laptop (1366px), and Ultra-wide Desktop (1920px+).
 
 ---
 
 ## 📜 License & Copyright
 
-© 2026 **Continuum Energy Resilience Network**. Developed for energy supply chain resilience, oil refiners, utilities, and logistics managers transiting the Strait of Hormuz.
+© 2026 **Continuum Energy Resilience Network**. All rights reserved. Developed for energy supply chain resilience, oil refiners, utilities, and logistics managers transiting the Strait of Hormuz.
+
