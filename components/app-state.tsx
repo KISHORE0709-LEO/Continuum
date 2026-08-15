@@ -37,15 +37,18 @@ const indexForStatus: Record<NetworkStatus, number> = {
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [status, setStatusState] = useState<NetworkStatus>("monitoring")
-  const [ready, setReady] = useState(false)
+  const [ready, setReady] = useState<boolean>(false)
 
-  // Restore ephemeral session on mount (survives refresh, not a data store).
   useEffect(() => {
     try {
       const rawSession = sessionStorage.getItem(SESSION_KEY)
-      if (rawSession) setSession(JSON.parse(rawSession))
-      const rawStatus = sessionStorage.getItem(STATUS_KEY) as NetworkStatus | null
-      if (rawStatus) setStatusState(rawStatus)
+      if (rawSession) {
+        setSession(JSON.parse(rawSession))
+      }
+      const rawStatus = sessionStorage.getItem(STATUS_KEY)
+      if (rawStatus) {
+        setStatusState(rawStatus as NetworkStatus)
+      }
     } catch {
       /* ignore */
     }

@@ -34,9 +34,9 @@ const statusConfig: Record<
   },
   monitoring: {
     label: "Strait: Monitoring",
-    dot: "bg-caution",
-    text: "text-caution-foreground",
-    ring: "ring-caution/40",
+    dot: "bg-amber-400",
+    text: "text-amber-400",
+    ring: "ring-amber-500/30",
   },
   crisis: {
     label: "Strait: Active closure",

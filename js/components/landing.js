@@ -17,12 +17,11 @@ window.LandingComponent = {
           </div>
 
           <h1 class="hero-title">
-            When the Strait of Hormuz closes, open market capacity vanishes in <span class="text-gradient">47 minutes</span>.
+            Turn spare capacity into shared resilience.
           </h1>
 
           <p class="hero-subtitle">
-            Waiting until crisis strikes means fighting over non-existent tankers and skyrocketing spot tariffs. 
-            <strong>Continuum</strong> is the world’s mutual capacity-sharing network. Pre-commit spare shipping, storage, and pipeline allocation ahead of time — and receive instant AI matching when you need it most.
+            Continuum connects companies with the resources they need to stay prepared for disruption. Pool spare capacity, build trusted connections, and activate alternative supply options when it matters most.
           </p>
 
           <div class="hero-actions">

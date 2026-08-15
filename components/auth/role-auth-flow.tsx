@@ -1,0 +1,464 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { Building2, ShieldCheck, Radar, ArrowRight, ArrowLeft, Eye, EyeOff, CheckCircle2, Lock, Sparkles } from "lucide-react"
+import { AuthShell } from "@/components/auth/auth-shell"
+import { StatusPill } from "@/components/brand"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { cn } from "@/lib/utils"
+import { useAppState, type Session } from "@/components/app-state"
+import { roleLabels, type Role } from "@/lib/data"
+
+export type RoleType = "user" | "company-admin" | "platform-admin"
+
+interface RoleOption {
+  role: RoleType
+  title: string
+  icon: typeof Building2
+  description: string
+  defaultEmail: string
+  session: Session
+}
+
+const ROLE_OPTIONS: RoleOption[] = [
+  {
+    role: "user",
+    title: "Company User",
+    icon: Building2,
+    description: "Browse the pool, list spare capacity, request what you need, rehearse a closure.",
+    defaultEmail: "mariam@deltarefining.com",
+    session: { role: "user", userName: "Mariam Haddad", companyName: "Delta Refining Co.", companyType: "Refiner" },
+  },
+  {
+    role: "company-admin",
+    title: "Company Admin",
+    icon: ShieldCheck,
+    description: "Approve your team's commitments and confirm activation on the company's behalf.",
+    defaultEmail: "tariq@deltarefining.com",
+    session: { role: "company-admin", userName: "Tariq Al-Mansoor", companyName: "Delta Refining Co.", companyType: "Refiner" },
+  },
+  {
+    role: "platform-admin",
+    title: "Platform Admin",
+    icon: Radar,
+    description: "Verify companies, watch the closure index, and oversee network-wide matching.",
+    defaultEmail: "ops@continuum.net",
+    session: { role: "platform-admin", userName: "Marcus Vance", companyName: "Continuum Platform", companyType: "Platform" },
+  },
+]
+
+export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" | "signup" }) {
+  const router = useRouter()
+  const { login } = useAppState()
+  
+  const [selectedRole, setSelectedRole] = useState<RoleType | null>(null)
+  const [authMode, setAuthMode] = useState<"login" | "signup">(initialMode)
+  
+  // Form State
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("demo-password-123")
+  const [confirmPassword, setConfirmPassword] = useState("demo-password-123")
+  const [fullName, setFullName] = useState("")
+  const [companyName, setCompanyName] = useState("")
+  const [rememberMe, setRememberMe] = useState(true)
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const [errorMsg, setErrorMsg] = useState("")
+  const [toastMsg, setToastMsg] = useState("")
+
+  useEffect(() => {
+    router.prefetch("/dashboard")
+  }, [router])
+
+  // Update default email when role changes
+  const activeRoleOption = ROLE_OPTIONS.find((r) => r.role === selectedRole)
+
+  const handleSelectRole = (role: RoleType) => {
+    setSelectedRole(role)
+    const opt = ROLE_OPTIONS.find((r) => r.role === role)
+    if (opt) {
+      setEmail(opt.defaultEmail)
+      if (role === "user") {
+        setFullName("Mariam Haddad")
+        setCompanyName("Delta Refining Co.")
+      } else if (role === "company-admin") {
+        setFullName("Tariq Al-Mansoor")
+        setCompanyName("Delta Refining Co.")
+      } else {
+        setFullName("Marcus Vance")
+        setCompanyName("Continuum Platform")
+      }
+    }
+  }
+
+  const handleAuthSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!selectedRole || !activeRoleOption) return
+
+    if (!email || !password) {
+      setErrorMsg("Please fill in all required credentials.")
+      return
+    }
+
+    if (authMode === "signup" && password !== confirmPassword) {
+      setErrorMsg("Passwords do not match.")
+      return
+    }
+
+    setErrorMsg("")
+    setIsLoading(true)
+
+    setTimeout(() => {
+      const customSession: Session = {
+        role: activeRoleOption.session.role,
+        userName: fullName || activeRoleOption.session.userName,
+        companyName: companyName || activeRoleOption.session.companyName,
+        companyType: activeRoleOption.session.companyType,
+      }
+
+      login(customSession)
+      router.push("/dashboard")
+    }, 600)
+  }
+
+  const handleForgotPassword = () => {
+    setToastMsg("Password reset link has been dispatched to " + (email || "your email"))
+    setTimeout(() => setToastMsg(""), 4000)
+  }
+
+  // Dynamic Right-Panel Aside Content
+  const asideContent = (
+    <div className="flex flex-col justify-between h-full space-y-6">
+      <div className="w-fit">
+        <StatusPill status="monitoring" className="bg-slate-900 border border-amber-500/30 text-amber-300 font-semibold" />
+      </div>
+      <div>
+        {!selectedRole ? (
+          <>
+            <h2 className="text-balance text-3xl font-semibold leading-tight text-white">
+              One network, three vantage points.
+            </h2>
+            <p className="mt-4 max-w-sm leading-relaxed text-slate-300 text-sm">
+              What you can do depends on who you are. Select a role to log in or create an account for that workspace.
+            </p>
+          </>
+        ) : (
+          <>
+            <h2 className="text-balance text-3xl font-semibold leading-tight text-white">
+              {activeRoleOption?.title} Workspace
+            </h2>
+            <p className="mt-4 max-w-sm leading-relaxed text-slate-300 text-sm">
+              {activeRoleOption?.description}
+            </p>
+            <div className="mt-6 flex items-center gap-2 rounded-lg bg-teal-500/10 p-3 border border-teal-500/20 text-xs text-teal-300">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-teal-400" />
+              <span>Role-matched access controls active.</span>
+            </div>
+          </>
+        )}
+      </div>
+      <p className="text-xs text-slate-400 pt-4">
+        Continuum — mutual capacity, banked in advance.
+      </p>
+    </div>
+  )
+
+  return (
+    <AuthShell isWide={!selectedRole}>
+      {/* Toast Notification Banner */}
+      {toastMsg && (
+        <div className="mb-4 flex items-center gap-2 rounded-xl bg-teal-50 p-3.5 text-xs font-medium text-teal-800 border border-teal-200 shadow-sm animate-rise">
+          <Sparkles className="h-4 w-4 text-teal-600 shrink-0" />
+          <span>{toastMsg}</span>
+        </div>
+      )}
+
+      {/* STEP 1: INITIAL ROLE SELECTION (3 PROMINENT EQUAL-SIZED ROLE CARDS SIDE-BY-SIDE IN LIGHT MODE) */}
+      {!selectedRole ? (
+        <div className="animate-rise space-y-8 text-center">
+          <div className="max-w-xl mx-auto">
+            <h1 className="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+              Join Continuum
+            </h1>
+            <p className="mt-2.5 text-sm sm:text-base leading-relaxed text-slate-600 font-medium">
+              Select your role to access your dedicated operational workspace.
+            </p>
+          </div>
+
+          {/* 3 Large Equal-Sized Role Cards Side-by-Side Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+            {ROLE_OPTIONS.map((opt) => {
+              const Icon = opt.icon
+              return (
+                <button
+                  key={opt.role}
+                  type="button"
+                  onClick={() => handleSelectRole(opt.role)}
+                  className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white/95 p-6 text-left shadow-xl shadow-slate-900/5 transition-all duration-300 hover:border-teal-600 hover:bg-white hover:shadow-2xl hover:shadow-teal-600/15 hover:-translate-y-1 active:translate-y-0 cursor-pointer"
+                >
+                  <div>
+                    {/* Role Icon Badge */}
+                    <div className="grid h-12 w-12 place-items-center rounded-xl border border-teal-200/80 bg-teal-50/80 text-teal-700 group-hover:border-teal-600 group-hover:bg-teal-600 group-hover:text-white transition-all duration-300 mb-5 shadow-xs">
+                      <Icon className="h-6 w-6" />
+                    </div>
+
+                    {/* Role Title */}
+                    <h3 className="text-xl font-bold text-slate-950 group-hover:text-teal-700 transition-colors">
+                      {opt.title}
+                    </h3>
+
+                    {/* Role Description */}
+                    <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-slate-600 group-hover:text-slate-700 transition-colors">
+                      “{opt.description}”
+                    </p>
+                  </div>
+
+                  {/* Select Role Callout Button */}
+                  <div className="mt-6 flex items-center text-xs font-bold text-teal-600 group-hover:text-teal-700 transition-colors pt-3 border-t border-slate-100">
+                    <span>Select Role</span>
+                    <ArrowRight className="ml-1.5 h-4 w-4 group-hover:translate-x-1 transition-transform text-teal-600" />
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="pt-2 text-xs font-semibold text-slate-500">
+            Click any role box above to proceed to authentication.
+          </div>
+        </div>
+      ) : (
+        /* STEP 2: ROLE-BASED AUTHENTICATION FORM IN LIGHT MODE CARD */
+        <div className="animate-rise rounded-2xl border border-slate-200/90 bg-white/95 p-6 sm:p-8 shadow-2xl shadow-slate-900/10 space-y-6 text-slate-900">
+          {/* Back Button to Return to Role Selection */}
+          <button
+            type="button"
+            onClick={() => setSelectedRole(null)}
+            className="inline-flex items-center text-xs font-semibold text-slate-600 hover:text-teal-700 transition-colors"
+          >
+            <ArrowLeft className="mr-1.5 h-4 w-4" />
+            Back to role selection
+          </button>
+
+          {/* Selected Role Banner */}
+          <div className="flex items-center justify-between rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-3">
+            <div className="flex items-center gap-3">
+              {activeRoleOption && (
+                <div className="grid h-8 w-8 place-items-center rounded-lg bg-teal-600 text-white shadow-xs">
+                  <activeRoleOption.icon className="h-4.5 w-4.5" />
+                </div>
+              )}
+              <div>
+                <span className="block text-[10px] font-mono font-bold text-teal-800 uppercase tracking-wider">
+                  Selected Role
+                </span>
+                <span className="text-sm font-bold text-slate-950">
+                  {activeRoleOption?.title}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedRole(null)}
+              className="text-xs font-semibold text-slate-600 hover:text-teal-700 underline"
+            >
+              Change
+            </button>
+          </div>
+
+          {/* Mode Switcher: Login | Sign Up */}
+          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div>
+              <h2 className="text-xl font-extrabold tracking-tight text-slate-950">
+                {authMode === "login"
+                  ? `Login as ${activeRoleOption?.title}`
+                  : `Create ${activeRoleOption?.title} Account`}
+              </h2>
+            </div>
+            <div className="flex rounded-lg bg-slate-100 p-1 border border-slate-200 text-xs">
+              <button
+                type="button"
+                onClick={() => setAuthMode("login")}
+                className={cn(
+                  "rounded-md px-3 py-1 font-semibold transition-all",
+                  authMode === "login"
+                    ? "bg-white text-teal-700 shadow-sm font-bold"
+                    : "text-slate-600 hover:text-slate-950"
+                )}
+              >
+                Log In
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthMode("signup")}
+                className={cn(
+                  "rounded-md px-3 py-1 font-semibold transition-all",
+                  authMode === "signup"
+                    ? "bg-white text-teal-700 shadow-sm font-bold"
+                    : "text-slate-600 hover:text-slate-950"
+                )}
+              >
+                Sign Up
+              </button>
+            </div>
+          </div>
+
+          {/* Error Message Display */}
+          {errorMsg && (
+            <div className="rounded-xl bg-rose-50 p-3.5 text-xs font-medium text-rose-700 border border-rose-200">
+              {errorMsg}
+            </div>
+          )}
+
+          {/* Auth Form */}
+          <form onSubmit={handleAuthSubmit} className="space-y-4">
+            {authMode === "signup" && (
+              <>
+                <div className="space-y-1.5">
+                  <Label htmlFor="fullName" className="text-xs font-semibold text-slate-700">
+                    Full Name
+                  </Label>
+                  <Input
+                    id="fullName"
+                    type="text"
+                    required
+                    placeholder="e.g. Mariam Haddad"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="bg-slate-50 border-slate-200 text-slate-950 focus:border-teal-600 focus:bg-white"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="companyName" className="text-xs font-semibold text-slate-700">
+                    Company Name
+                  </Label>
+                  <Input
+                    id="companyName"
+                    type="text"
+                    required
+                    placeholder="e.g. Delta Refining Co."
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    className="bg-slate-50 border-slate-200 text-slate-950 focus:border-teal-600 focus:bg-white"
+                  />
+                </div>
+              </>
+            )}
+
+            <div className="space-y-1.5">
+              <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
+                Work Email
+              </Label>
+              <Input
+                id="email"
+                type="email"
+                required
+                placeholder="e.g. mariam@deltarefining.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="bg-slate-50 border-slate-200 text-slate-950 focus:border-teal-600 focus:bg-white"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="password" className="text-xs font-semibold text-slate-700">
+                Password
+              </Label>
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="bg-slate-50 border-slate-200 text-slate-950 focus:border-teal-600 focus:bg-white pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                  aria-label="Toggle password visibility"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            {authMode === "signup" && (
+              <div className="space-y-1.5">
+                <Label htmlFor="confirmPassword" className="text-xs font-semibold text-slate-700">
+                  Confirm Password
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="confirmPassword"
+                    type={showConfirmPassword ? "text" : "password"}
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="bg-slate-50 border-slate-200 text-slate-950 focus:border-teal-600 focus:bg-white pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                    aria-label="Toggle confirm password visibility"
+                  >
+                    {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {authMode === "login" && (
+              <div className="flex items-center justify-between pt-1">
+                <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="rounded border-slate-300 text-teal-600 focus:ring-teal-600"
+                  />
+                  <span>Remember me for 30 days</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  className="text-xs font-semibold text-teal-700 hover:underline"
+                >
+                  Forgot password?
+                </button>
+              </div>
+            )}
+
+            <Button
+              type="submit"
+              disabled={isLoading}
+              size="lg"
+              className="mt-6 w-full rounded-full bg-teal-600 text-white font-bold hover:bg-teal-700 shadow-lg shadow-teal-600/20 py-3"
+            >
+              {isLoading ? (
+                <span>Authenticating...</span>
+              ) : authMode === "login" ? (
+                <>
+                  Log in as {activeRoleOption?.title}
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </>
+              ) : (
+                <>
+                  Create {activeRoleOption?.title} Account
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </>
+              )}
+            </Button>
+          </form>
+        </div>
+      )}
+    </AuthShell>
+  )
+}

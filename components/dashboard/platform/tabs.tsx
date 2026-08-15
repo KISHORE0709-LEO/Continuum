@@ -168,9 +168,9 @@ export function PA_MatchingTab() {
 }
 
 /* ------------------------------ Network status ---------------------------- */
-const statusMeta: Record<NetworkStatus, { label: string; tone: "signal" | "caution" | "crisis"; desc: string }> = {
+const statusMeta: Record<NetworkStatus, { label: string; tone: "default" | "signal" | "crisis"; desc: string }> = {
   calm: { label: "Calm", tone: "signal", desc: "Normal trading. The Strait is open and premiums are stable." },
-  monitoring: { label: "Monitoring", tone: "caution", desc: "Tensions rising. Insurance premiums climbing — members advised to prepare." },
+  monitoring: { label: "Monitoring", tone: "default", desc: "Tensions rising. Insurance premiums climbing — members advised to prepare." },
   crisis: { label: "Crisis", tone: "crisis", desc: "Strait closure in effect. The whole network is in activation mode." },
 }
 
