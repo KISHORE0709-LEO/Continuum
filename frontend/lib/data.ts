@@ -15,6 +15,90 @@ export const industryTypes = [
   "Other",
 ] as const
 
+/* Firestore Document Models */
+export interface CompanyDoc {
+  id: string
+  name: string
+  industryType: string
+  verificationStatus: "pending" | "verified" | "rejected"
+  creditBalance: number
+  currentStockDays: number
+  createdAt?: string
+}
+
+export interface ClosureIndexDoc {
+  currentValue: number
+  status: NetworkStatus
+  lastUpdated: string
+  contributingSignals: string[]
+}
+
+export interface CapacityListingDoc {
+  id: string
+  companyId: string
+  company: string
+  kind: CapacityKind
+  amount: string
+  window: string
+  region: string
+  credits: number
+  status: "live" | "pending_approval" | "matched" | "expired"
+  createdBy: string
+  createdAt: string
+}
+
+export interface CapacityRequestDoc {
+  id: string
+  companyId: string
+  companyName: string
+  kind: CapacityKind
+  amount: string
+  timeframe: string
+  status: "matched" | "searching" | "pending_approval" | "fulfilled" | "cancelled"
+  matchedWith?: string
+  matchedListingId?: string
+  matchedCompanyId?: string
+  createdBy: string
+  createdAt: string
+}
+
+export interface GroupBookingDoc {
+  id: string
+  title: string
+  vessel: string
+  route: string
+  filled: number
+  slots: number
+  closes: string
+  closesAtTimestamp?: number
+  perSlotCredits: number
+  participants: string[]
+  status: "open" | "full" | "closed"
+}
+
+export interface BackupDealDoc {
+  id: string
+  companyId: string
+  partnerCompanyId?: string
+  counterparty: string
+  supplies: string
+  trigger: string
+  terms: string
+  signed: boolean
+  signedAt?: string
+}
+
+export interface NotificationDoc {
+  id: string
+  companyId: string
+  kind: "approval" | "match" | "status" | "info"
+  title: string
+  detail: string
+  time: string
+  unread: boolean
+  createdAt: string
+}
+
 /* -------------------------------------------------------------------------- */
 /* Network-level stats (peacetime social proof)                               */
 /* -------------------------------------------------------------------------- */

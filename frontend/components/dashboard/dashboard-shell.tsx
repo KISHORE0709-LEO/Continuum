@@ -8,6 +8,7 @@ import Link from "next/link"
 import { Logo, StatusPill } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { NotificationDropdown } from "@/components/dashboard/notification-dropdown"
 import { cn } from "@/lib/utils"
 import { useAppState } from "@/components/app-state"
 import { roleLabels } from "@/lib/data"
@@ -100,14 +101,18 @@ export function DashboardShell({
             </button>
           </div>
 
-          {/* User Profile & Company Info Badge */}
-          <div className="rounded-xl border border-border/80 bg-secondary/50 p-3.5 shadow-xs space-y-2">
+          {/* User Profile & Company Info Badge (Clickable for Editing) */}
+          <div
+            onClick={() => onSelect("profile")}
+            className="rounded-xl border border-border/80 bg-secondary/50 p-3.5 shadow-xs space-y-2 cursor-pointer hover:border-teal-500/50 hover:bg-secondary/80 transition-all group"
+            title="Click to edit profile"
+          >
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground shadow-sm">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground shadow-sm group-hover:scale-105 transition-transform">
                 {initials(session.userName)}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-bold text-foreground">{session.userName}</p>
+                <p className="truncate text-xs font-bold text-foreground group-hover:text-teal-600 transition-colors">{session.userName}</p>
                 <p className="truncate text-[11px] text-muted-foreground">{session.companyName}</p>
               </div>
             </div>
@@ -236,12 +241,13 @@ export function DashboardShell({
             </div>
           </div>
 
-          {/* Right: Quick Telemetry & Status Pill */}
-          <div className="flex items-center gap-3">
+          {/* Right: Quick Telemetry, Notification Dropdown, Status Pill & Theme Toggle */}
+          <div className="flex items-center gap-2.5">
             <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-border/70 bg-card/90 px-3 py-1 text-[11px] font-mono text-muted-foreground shadow-xs">
               Closure Index <span className="font-bold text-foreground">{closureIndex}%</span>
             </div>
             <StatusPill status={status} className="text-xs scale-90" />
+            <NotificationDropdown />
             <ThemeToggle />
           </div>
         </header>
