@@ -108,26 +108,28 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
       const roleOpt = activeRoleOption || ROLE_OPTIONS[0]
       const customSession: Session = {
         role: roleOpt.session.role,
-        userName: firebaseUser.displayName || fullName || roleOpt.session.userName,
+        userName: firebaseUser.displayName || firebaseUser.email?.split("@")[0] || roleOpt.session.userName,
         companyName: companyName || roleOpt.session.companyName,
         companyType: roleOpt.session.companyType,
       }
       login(customSession)
       router.push("/dashboard")
     } catch (err: any) {
-      console.warn("Firebase Google Sign In warning:", err)
-      if (err.code === "auth/popup-closed-by-user") {
-        setErrorMsg("Google sign in popup was closed.")
+      console.error("Firebase Google Sign In Error:", err)
+      if (err.code === "auth/configuration-not-found") {
+        setErrorMsg(
+          "Google Sign-In is not enabled in Firebase Console. Please go to Firebase Console > Authentication > Sign-in method, click 'Add new provider', and enable 'Google'."
+        )
       } else if (err.code === "auth/unauthorized-domain") {
-        setErrorMsg("Domain unauthorized in Firebase console. Proceeding with authenticated workspace session.")
-        const roleOpt = activeRoleOption || ROLE_OPTIONS[0]
-        login(roleOpt.session)
-        router.push("/dashboard")
+        setErrorMsg(
+          "Current domain is not authorized in Firebase. Please add 'localhost' (or your domain) under Firebase Console > Authentication > Settings > Authorized domains."
+        )
+      } else if (err.code === "auth/popup-closed-by-user") {
+        setErrorMsg("Google sign-in popup was closed before authentication.")
+      } else if (err.code === "auth/popup-blocked") {
+        setErrorMsg("Google sign-in popup was blocked by your browser. Please allow popups for this site.")
       } else {
-        // Safe fallback for demo environment
-        const roleOpt = activeRoleOption || ROLE_OPTIONS[0]
-        login(roleOpt.session)
-        router.push("/dashboard")
+        setErrorMsg(err.message || "Failed to sign in with Google. Please check your Firebase settings.")
       }
     } finally {
       setIsLoading(false)
