@@ -147,14 +147,6 @@ export function Hero() {
                 Join the network
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
-              <Button
-                render={<Link href="/login" />}
-                size="lg"
-                variant="outline"
-                className="h-12 rounded-full border-slate-300 bg-white/90 px-7 text-sm font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-950 backdrop-blur-md shadow-xs transition-all"
-              >
-                Log in
-              </Button>
             </div>
 
             <div className="mt-10 flex flex-wrap items-center gap-6 text-xs text-slate-500 font-semibold">

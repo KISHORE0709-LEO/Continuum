@@ -53,7 +53,7 @@ export function StatusPill({
   status: NetworkStatus
   className?: string
 }) {
-  const c = statusConfig[status]
+  const c = statusConfig[status] || statusConfig.monitoring
   return (
     <span
       className={cn(

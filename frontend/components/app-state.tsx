@@ -89,7 +89,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     () => ({
       session,
       status,
-      closureIndex: indexForStatus[status],
+      closureIndex: indexForStatus[status] ?? 34,
       ready,
       login,
       logout,

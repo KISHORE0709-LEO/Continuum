@@ -32,14 +32,11 @@ export function AuthShell({
         <Link href="/" aria-label="Continuum home" className="flex items-center">
           <Logo />
         </Link>
-        <Link href="/" className="text-xs font-semibold text-slate-600 hover:text-teal-700 transition-colors">
-          ← Back to main site
-        </Link>
       </header>
 
       {/* Main Centered Content Wrapper */}
       <main className="mx-auto w-full flex-1 flex items-center justify-center py-6">
-        <div className={`w-full ${isWide ? "max-w-4xl" : "max-w-md"} transition-all duration-300 animate-rise`}>
+        <div className={`w-full ${isWide ? "max-w-4xl" : "max-w-xl"} transition-all duration-300 animate-rise`}>
           {children}
         </div>
       </main>

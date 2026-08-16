@@ -76,7 +76,7 @@ window.AuthModal = {
 
     if (this.activeModal === 'login' || this.activeModal === 'signup') {
       const isSignup = this.activeModal === 'signup';
-      const cardMaxWidth = !this.selectedRole ? '860px' : '500px';
+      const cardMaxWidth = !this.selectedRole ? '860px' : '600px';
 
       return `
         <div class="modal-backdrop open" style="background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(8px);">
@@ -132,9 +132,6 @@ window.AuthModal = {
               </div>
             ` : `
               <!-- STEP 2: ROLE-SPECIFIC AUTH FORM (LIGHT MODE) -->
-              <button style="background: none; border: none; color: #0d9488; font-size: 0.84rem; font-weight: 600; cursor: pointer; margin-bottom: 16px; display: flex; align-items: center; gap: 4px;" onclick="window.AuthModal.backToRoleSelection()">
-                ← Back to role selection
-              </button>
 
               <div style="display: flex; align-items: center; justify-content: space-between; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 12px 16px; border-radius: 12px; margin-bottom: 20px;">
                 <div style="display: flex; align-items: center; gap: 10px;">
@@ -154,6 +151,23 @@ window.AuthModal = {
                 <div style="display: flex; gap: 4px; background: #f1f5f9; padding: 4px; border-radius: 8px;">
                   <button style="border: none; padding: 4px 12px; font-size: 0.78rem; font-weight: 700; border-radius: 6px; cursor: pointer; ${!isSignup ? 'background: #0d9488; color: #ffffff;' : 'background: transparent; color: #64748b;'}" onclick="window.AuthModal.activeModal='login'; window.App.render();">Log In</button>
                   <button style="border: none; padding: 4px 12px; font-size: 0.78rem; font-weight: 700; border-radius: 6px; cursor: pointer; ${isSignup ? 'background: #0d9488; color: #ffffff;' : 'background: transparent; color: #64748b;'}" onclick="window.AuthModal.activeModal='signup'; window.App.render();">Sign Up</button>
+                </div>
+              </div>
+
+              <!-- Google SSO Button -->
+              <div style="margin-bottom: 20px;">
+                <button type="button" class="btn" style="width: 100%; padding: 12px; border-radius: 9999px; background: #ffffff; border: 1px solid #cbd5e1; color: #1e293b; font-weight: 700; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" onclick="window.AuthModal.handleAuthSubmit(event)">
+                  <svg width="20" height="20" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                  </svg>
+                  <span>Continue with Google</span>
+                </button>
+                <div style="position: relative; text-align: center; margin-top: 16px; margin-bottom: 16px;">
+                  <div style="border-top: 1px solid #e2e8f0; position: absolute; width: 100%; top: 50%;"></div>
+                  <span style="background: #ffffff; padding: 0 12px; position: relative; font-size: 0.72rem; color: #94a3b8; font-weight: 700; text-transform: uppercase;">Or with work email</span>
                 </div>
               </div>
 

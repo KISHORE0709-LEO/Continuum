@@ -20,14 +20,6 @@ export function ClosingCta() {
               Join the network
               <ArrowRight className="ml-1 h-4 w-4" />
             </Button>
-            <Button
-              render={<Link href="/login" />}
-              size="lg"
-              variant="outline"
-              className="border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-            >
-              Log in
-            </Button>
           </div>
         </div>
       </div>

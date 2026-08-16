@@ -117,7 +117,6 @@ window.HeaderComponent = {
                 </button>
               </div>
             ` : `
-              <button class="btn btn-sm btn-secondary" onclick="window.AuthModal.open('login')">Log In</button>
               <button class="btn btn-sm btn-primary" onclick="window.AuthModal.open('signup')">Join Network</button>
             `}
           </div>

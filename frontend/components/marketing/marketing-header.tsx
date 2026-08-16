@@ -47,14 +47,6 @@ export function MarketingHeader() {
         {/* Right: Authentication Buttons (Outside Capsule) */}
         <div className="flex shrink-0 items-center gap-2.5">
           <Button
-            render={<Link href="/login" />}
-            variant="ghost"
-            size="sm"
-            className="rounded-full border border-slate-200 bg-white/90 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-950 backdrop-blur-md shadow-xs"
-          >
-            Log in
-          </Button>
-          <Button
             render={<Link href="/signup" />}
             size="sm"
             className="rounded-full bg-teal-600 text-white hover:bg-teal-500 px-5 text-xs font-bold shadow-md shadow-teal-600/20 transition-all hover:scale-[1.02]"

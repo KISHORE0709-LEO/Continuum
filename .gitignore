@@ -16,11 +16,16 @@ build
 .DS_Store
 *.pem
 
-# Local Env Files
+# Local Env Files (Ignored for Security)
 .env*.local
-.env
+.env.local
 frontend/.env*.local
 backend/.env*.local
+
+# Allow Env Example Templates in Git
+!.env.example
+!frontend/.env.example
+!backend/.env.example
 
 # Verbatim / Build Info
 *.tsbuildinfo
