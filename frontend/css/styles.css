@@ -49,6 +49,30 @@
   --transition-theme: 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* LIGHT MODE THEME OVERRIDE */
+body.light-mode {
+  --bg-base: #f8fafc;
+  --bg-surface-1: #ffffff;
+  --bg-surface-2: #f1f5f9;
+  --bg-surface-3: #e2e8f0;
+  --bg-glass: rgba(255, 255, 255, 0.85);
+
+  --border-subtle: rgba(0, 0, 0, 0.08);
+  --border-medium: rgba(0, 0, 0, 0.15);
+  --border-glow: rgba(0, 180, 130, 0.3);
+
+  --accent-primary: #0d9488;
+  --accent-primary-hover: #0f766e;
+  --accent-primary-light: rgba(13, 148, 136, 0.12);
+
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --text-subtle: #64748b;
+
+  --card-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.08);
+  --glass-border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
 /* CRISIS MODE THEME OVERRIDE */
 body.crisis-mode {
   --bg-base: #0a0607;

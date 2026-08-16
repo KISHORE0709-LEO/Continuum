@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Logo, StatusPill } from "@/components/brand"
 import { Button } from "@/components/ui/button"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { cn } from "@/lib/utils"
 import { useAppState } from "@/components/app-state"
 import { roleLabels } from "@/lib/data"
@@ -241,6 +242,7 @@ export function DashboardShell({
               Closure Index <span className="font-bold text-foreground">{closureIndex}%</span>
             </div>
             <StatusPill status={status} className="text-xs scale-90" />
+            <ThemeToggle />
           </div>
         </header>
 

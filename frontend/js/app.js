@@ -7,11 +7,30 @@ window.App = {
     currentRole: 'guest', // 'guest' | 'companyUser' | 'companyAdmin' | 'platformAdmin'
     currentUser: null,
     isCrisisMode: false,
+    isLightMode: false,
     ...window.ContinuumData
   },
 
   init() {
     console.log('⚡ Initializing Continuum Energy Supply Resilience Network App...');
+    const savedLightMode = localStorage.getItem('continuum.lightMode') === 'true';
+    if (savedLightMode) {
+      this.state.isLightMode = true;
+      document.body.classList.add('light-mode');
+    }
+    this.render();
+  },
+
+  toggleTheme() {
+    this.state.isLightMode = !this.state.isLightMode;
+    if (this.state.isLightMode) {
+      document.body.classList.add('light-mode');
+      this.showToast('☀️ Light Mode Enabled', 'info');
+    } else {
+      document.body.classList.remove('light-mode');
+      this.showToast('🌙 Dark Mode Enabled', 'info');
+    }
+    localStorage.setItem('continuum.lightMode', this.state.isLightMode);
     this.render();
   },
 

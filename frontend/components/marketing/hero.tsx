@@ -90,7 +90,7 @@ function DynamicHeroCanvas() {
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-white via-slate-50/80 to-background pb-16 text-slate-900 md:pb-24">
+    <section className="relative overflow-hidden bg-gradient-to-b from-white via-slate-50/80 to-background dark:from-slate-950 dark:via-slate-900 dark:to-background pb-16 text-slate-900 dark:text-slate-100 md:pb-24">
       {/* Top Navbar Section */}
       <MarketingHeader />
 
@@ -100,7 +100,7 @@ export function Hero() {
         <DynamicHeroCanvas />
 
         {/* Animated Moving Vector Grid Pattern */}
-        <div className="animate-moving-grid absolute inset-[-80px] opacity-[0.22] text-teal-600/40">
+        <div className="animate-moving-grid absolute inset-[-80px] opacity-[0.22] text-teal-600/40 dark:text-teal-400/20">
           <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <pattern id="hero-dynamic-grid" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -122,7 +122,7 @@ export function Hero() {
         <div className="grid items-center gap-12 lg:grid-cols-12">
           {/* Main Hero Copy */}
           <div className="animate-rise lg:col-span-6 z-10">
-            <div className="inline-flex items-center gap-2 rounded-full border border-teal-600/30 bg-teal-50/90 px-4 py-1.5 backdrop-blur-md shadow-xs text-xs font-mono font-bold text-teal-800">
+            <div className="inline-flex items-center gap-2 rounded-full border border-teal-600/30 bg-teal-50/90 dark:bg-teal-950/60 dark:border-teal-500/40 px-4 py-1.5 backdrop-blur-md shadow-xs text-xs font-mono font-bold text-teal-800 dark:text-teal-300">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal-500 opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-teal-600" />
@@ -130,11 +130,11 @@ export function Hero() {
               CONTINUUM NETWORK ACTIVE
             </div>
 
-            <h1 className="mt-6 text-balance text-4xl font-extrabold leading-[1.1] tracking-tight text-slate-950 sm:text-5xl md:text-6xl">
+            <h1 className="mt-6 text-balance text-4xl font-extrabold leading-[1.1] tracking-tight text-slate-950 dark:text-white sm:text-5xl md:text-6xl">
               Turn spare capacity into shared resilience.
             </h1>
 
-            <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-slate-600 sm:text-lg">
+            <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-slate-600 dark:text-slate-300 sm:text-lg">
               Continuum connects companies with the resources they need to stay prepared for disruption. Pool spare capacity, build trusted connections, and activate alternative supply options when it matters most.
             </p>
 

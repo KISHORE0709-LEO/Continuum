@@ -109,6 +109,11 @@ window.HeaderComponent = {
               ${isCrisis ? '🔴 CRISIS MODE' : '⚡ SIMULATE CRISIS'}
             </button>
 
+            <!-- Light/Dark Mode Toggle -->
+            <button class="btn btn-sm btn-secondary theme-toggle-btn" style="border-radius: 9999px; padding: 6px 12px; font-weight: 600;" onclick="window.App.toggleTheme()" title="Toggle Light/Dark Mode">
+              ${state.isLightMode ? '🌙 Dark' : '☀️ Light'}
+            </button>
+
             ${currentUser ? `
               <div class="user-profile-snippet">
                 <div class="user-avatar">${currentUser.avatar || 'MH'}</div>

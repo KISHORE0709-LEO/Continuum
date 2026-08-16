@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { Logo } from "@/components/brand"
+import { ThemeToggle } from "@/components/theme-toggle"
 
 export function AuthShell({
   children,
@@ -10,10 +11,10 @@ export function AuthShell({
   isWide?: boolean
 }) {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-white via-slate-50/80 to-background flex flex-col justify-between p-6 sm:p-10 text-slate-900 overflow-hidden relative">
-      {/* Dynamic Animated Moving Vector Grid Background (Light Mode) */}
+    <div className="min-h-screen bg-gradient-to-b from-white via-slate-50/80 to-background dark:from-slate-950 dark:via-slate-900 dark:to-background flex flex-col justify-between p-6 sm:p-10 text-slate-900 dark:text-slate-100 overflow-hidden relative">
+      {/* Dynamic Animated Moving Vector Grid Background (Light & Dark Mode) */}
       <div className="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
-        <div className="animate-moving-grid absolute inset-[-80px] opacity-[0.25] text-teal-600/30">
+        <div className="animate-moving-grid absolute inset-[-80px] opacity-[0.25] text-teal-600/30 dark:text-teal-400/20">
           <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <pattern id="auth-light-grid" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -27,11 +28,12 @@ export function AuthShell({
         <div className="animate-radar-pulse absolute -top-32 left-1/2 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-gradient-to-b from-teal-500/10 via-cyan-500/5 to-transparent blur-3xl" />
       </div>
 
-      {/* Top Bar Logo */}
+      {/* Top Bar Logo & Theme Toggle */}
       <header className="mx-auto w-full max-w-6xl flex items-center justify-between pb-6">
         <Link href="/" aria-label="Continuum home" className="flex items-center">
           <Logo />
         </Link>
+        <ThemeToggle />
       </header>
 
       {/* Main Centered Content Wrapper */}
