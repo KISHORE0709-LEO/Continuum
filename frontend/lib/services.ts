@@ -21,6 +21,8 @@ import type {
   CompanyDoc,
   UserDoc,
   CreditTransactionDoc,
+  AuditLogEntryDoc,
+  MembershipSnapshotDoc,
   ClosureIndexDoc,
   CapacityListingDoc,
   CapacityRequestDoc,
@@ -41,6 +43,8 @@ const COLLECTIONS = {
   BACKUP_DEALS: "backupDeals",
   NOTIFICATIONS: "notifications",
   CREDIT_TRANSACTIONS: "creditTransactions",
+  AUDIT_LOG: "auditLog",
+  MEMBERSHIP_SNAPSHOTS: "membershipSnapshots",
   SYSTEM: "systemConfig",
 }
 
@@ -439,8 +443,111 @@ export async function seedFirestoreIfEmpty() {
         await addDoc(collection(db, COLLECTIONS.CREDIT_TRANSACTIONS), tx)
       }
     }
+
+    // Seed Pending Companies if empty
+    const pendingCompQuery = await getDocs(query(collection(db, COLLECTIONS.COMPANIES), where("verificationStatus", "==", "pending")))
+    if (pendingCompQuery.empty) {
+      const initialPendingComps: Omit<CompanyDoc, "id">[] = [
+        {
+          name: "Cedar Bay Refining",
+          industryType: "Refiner",
+          contactName: "A. Rahman",
+          verificationStatus: "pending",
+          creditBalance: 15000,
+          currentStockDays: 18,
+          statedExposure: "80% of feedstock transits the Strait; 18 days of stock.",
+          createdAt: new Date(Date.now() - 7200000).toISOString(),
+        },
+        {
+          name: "Helix Chemicals",
+          industryType: "Manufacturer",
+          contactName: "S. Costa",
+          verificationStatus: "pending",
+          creditBalance: 12000,
+          currentStockDays: 14,
+          statedExposure: "Naphtha imports fully Strait-dependent.",
+          createdAt: new Date(Date.now() - 21600000).toISOString(),
+        },
+        {
+          name: "Aegis Power & Water",
+          industryType: "Utility",
+          contactName: "N. Ali",
+          verificationStatus: "pending",
+          creditBalance: 18000,
+          currentStockDays: 10,
+          statedExposure: "Fuel oil for 2 GW generation, minimal buffer.",
+          createdAt: new Date(Date.now() - 86400000).toISOString(),
+        },
+      ]
+
+      for (const pc of initialPendingComps) {
+        await addDoc(collection(db, COLLECTIONS.COMPANIES), pc)
+      }
+    }
+
+    // Seed Audit Log if empty
+    const auditQuery = await getDocs(collection(db, COLLECTIONS.AUDIT_LOG))
+    if (auditQuery.empty) {
+      const initialAudit: Omit<AuditLogEntryDoc, "id">[] = [
+        {
+          actor: "Platform admin",
+          action: "Approved membership: Cedar Bay Refining is pending final review",
+          timestamp: new Date(Date.now() - 7200000).toISOString(),
+        },
+        {
+          actor: "System",
+          action: "Strait Closure Index updated to 34 (Monitoring)",
+          timestamp: new Date(Date.now() - 14400000).toISOString(),
+        },
+        {
+          actor: "Meridian (admin)",
+          action: "Signed backup deal B-49 with Delta Refining Co.",
+          timestamp: new Date(Date.now() - 28800000).toISOString(),
+        },
+        {
+          actor: "Matching engine",
+          action: "Matched R-771 ↔ Asterix Utilities (94% confidence)",
+          timestamp: new Date(Date.now() - 36000000).toISOString(),
+        },
+      ]
+
+      for (const a of initialAudit) {
+        await addDoc(collection(db, COLLECTIONS.AUDIT_LOG), a)
+      }
+    }
+
+    // Seed Membership Snapshots if empty
+    const snapsQuery = await getDocs(collection(db, COLLECTIONS.MEMBERSHIP_SNAPSHOTS))
+    if (snapsQuery.empty) {
+      const initialSnapshots: Omit<MembershipSnapshotDoc, "id">[] = [
+        { month: "Jan", members: 210, timestamp: new Date(2026, 0, 1).toISOString() },
+        { month: "Feb", members: 248, timestamp: new Date(2026, 1, 1).toISOString() },
+        { month: "Mar", members: 289, timestamp: new Date(2026, 2, 1).toISOString() },
+        { month: "Apr", members: 322, timestamp: new Date(2026, 3, 1).toISOString() },
+        { month: "May", members: 366, timestamp: new Date(2026, 4, 1).toISOString() },
+        { month: "Jun", members: 412, timestamp: new Date(2026, 5, 1).toISOString() },
+      ]
+
+      for (const s of initialSnapshots) {
+        await addDoc(collection(db, COLLECTIONS.MEMBERSHIP_SNAPSHOTS), s)
+      }
+    }
   } catch (err) {
     console.warn("Auto-seeding error (non-fatal):", err)
+  }
+}
+
+export async function logAuditEntry(actor: string, action: string, relatedEntityId?: string) {
+  try {
+    const entry: Omit<AuditLogEntryDoc, "id"> = {
+      actor,
+      action,
+      timestamp: new Date().toISOString(),
+      ...(relatedEntityId ? { relatedEntityId } : {}),
+    }
+    await addDoc(collection(db, COLLECTIONS.AUDIT_LOG), entry)
+  } catch (err) {
+    console.warn("Audit log error:", err)
   }
 }
 
@@ -987,5 +1094,145 @@ export async function updateCompanySettings(params: {
     currentStockDays: params.currentStockDays,
   })
 }
+
+/* -------------------------------------------------------------------------- */
+/* 9. Platform Admin Functions                                                */
+/* -------------------------------------------------------------------------- */
+
+export function subscribePendingCompanies(callback: (companies: CompanyDoc[]) => void): Unsubscribe {
+  const ref = collection(db, COLLECTIONS.COMPANIES)
+  const q = query(ref, where("verificationStatus", "==", "pending"))
+  return onSnapshot(q, (snap) => {
+    const items: CompanyDoc[] = snap.docs.map((d) => ({
+      id: d.id,
+      ...d.data(),
+    })) as CompanyDoc[]
+    callback(items)
+  })
+}
+
+export function subscribeAllCompanies(callback: (companies: CompanyDoc[]) => void): Unsubscribe {
+  const ref = collection(db, COLLECTIONS.COMPANIES)
+  return onSnapshot(ref, (snap) => {
+    const items: CompanyDoc[] = snap.docs.map((d) => ({
+      id: d.id,
+      ...d.data(),
+    })) as CompanyDoc[]
+    callback(items)
+  })
+}
+
+export async function approveCompanyMembership(companyId: string, companyName: string) {
+  const ref = doc(db, COLLECTIONS.COMPANIES, companyId)
+  await updateDoc(ref, {
+    verificationStatus: "verified",
+    verifiedAt: new Date().toISOString(),
+  })
+
+  await addDoc(collection(db, COLLECTIONS.NOTIFICATIONS), {
+    companyId,
+    kind: "approval",
+    title: "Membership Verified",
+    detail: "Your company platform membership has been approved. Network capacity pooling is unlocked.",
+    time: "Just now",
+    unread: true,
+    createdAt: new Date().toISOString(),
+  })
+
+  await logAuditEntry("Platform admin", `Approved membership: ${companyName}`, companyId)
+}
+
+export async function rejectCompanyMembership(companyId: string, companyName: string, reason?: string) {
+  const ref = doc(db, COLLECTIONS.COMPANIES, companyId)
+  await updateDoc(ref, {
+    verificationStatus: "rejected",
+  })
+
+  await addDoc(collection(db, COLLECTIONS.NOTIFICATIONS), {
+    companyId,
+    kind: "status",
+    title: "Membership Application Status",
+    detail: reason ? `Application declined: ${reason}` : "Your membership application was declined.",
+    time: "Just now",
+    unread: true,
+    createdAt: new Date().toISOString(),
+  })
+
+  await logAuditEntry("Platform admin", `Declined membership: ${companyName}`, companyId)
+}
+
+export async function setNetworkPostureByAdmin(newStatus: NetworkStatus, actorName = "Platform admin") {
+  const closureRef = doc(db, COLLECTIONS.SYSTEM, CLOSURE_INDEX_DOC_ID)
+  const val = newStatus === "crisis" ? 91 : newStatus === "monitoring" ? 34 : 12
+
+  await updateDoc(closureRef, {
+    status: newStatus,
+    currentValue: val,
+    lastUpdated: new Date().toISOString(),
+  })
+
+  await logAuditEntry(actorName, `Set network posture to ${newStatus.toUpperCase()} (Index: ${val})`)
+}
+
+export async function confirmOrAssignMatch(params: {
+  requestId: string
+  listingId?: string
+  actorName?: string
+}) {
+  const reqRef = doc(db, COLLECTIONS.REQUESTS, params.requestId)
+  const reqSnap = await getDoc(reqRef)
+  if (!reqSnap.exists()) return
+  const reqData = reqSnap.data() as CapacityRequestDoc
+
+  let matchedPartner = "Network Pool"
+  let matchedListingId = params.listingId
+
+  if (params.listingId) {
+    const listRef = doc(db, COLLECTIONS.LISTINGS, params.listingId)
+    const listSnap = await getDoc(listRef)
+    if (listSnap.exists()) {
+      const listData = listSnap.data() as CapacityListingDoc
+      matchedPartner = listData.company
+      await updateDoc(listRef, { status: "matched" })
+    }
+  }
+
+  await updateDoc(reqRef, {
+    status: "matched",
+    matchedWith: matchedPartner,
+    matchedListingId: matchedListingId || "",
+  })
+
+  await logAuditEntry(
+    params.actorName || "Platform admin",
+    `Matched request R-${params.requestId.substring(0, 6)} ↔ ${matchedPartner}`,
+    params.requestId
+  )
+}
+
+export function subscribeAuditLog(callback: (logs: AuditLogEntryDoc[]) => void): Unsubscribe {
+  const ref = collection(db, COLLECTIONS.AUDIT_LOG)
+  return onSnapshot(ref, (snap) => {
+    const items: AuditLogEntryDoc[] = snap.docs.map((d) => ({
+      id: d.id,
+      ...d.data(),
+    })) as AuditLogEntryDoc[]
+    items.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    callback(items)
+  })
+}
+
+export function subscribeMembershipSnapshots(callback: (snaps: MembershipSnapshotDoc[]) => void): Unsubscribe {
+  const ref = collection(db, COLLECTIONS.MEMBERSHIP_SNAPSHOTS)
+  return onSnapshot(ref, (snap) => {
+    const items: MembershipSnapshotDoc[] = snap.docs.map((d) => ({
+      id: d.id,
+      ...d.data(),
+    })) as MembershipSnapshotDoc[]
+    items.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
+    callback(items)
+  })
+}
+
 
 

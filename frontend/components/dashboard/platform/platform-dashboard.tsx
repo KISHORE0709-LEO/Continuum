@@ -8,38 +8,54 @@ import {
   LayoutDashboard,
   ScrollText,
   Siren,
+  User,
   Zap,
 } from "lucide-react"
 import { DashboardShell, type NavItem } from "@/components/dashboard/dashboard-shell"
 import { Panel, StatCard } from "@/components/dashboard/ui"
 import { Button } from "@/components/ui/button"
 import { useAppState } from "@/components/app-state"
-import { matchPairs } from "@/lib/data"
+import {
+  subscribePendingCompanies,
+  subscribeCompanyRequests,
+  confirmOrAssignMatch,
+} from "@/lib/services"
+import type { CapacityRequestDoc } from "@/lib/data"
 import {
   PA_AuditTab,
   PA_MatchingTab,
   PA_MembershipTab,
   PA_OverviewTab,
+  PA_ProfileTab,
   PA_ReportsTab,
   PA_StatusTab,
 } from "./tabs"
 
-const nav: NavItem[] = [
-  { id: "overview", label: "Network control", icon: LayoutDashboard },
-  { id: "membership", label: "Membership", icon: Building2, badge: 3 },
-  { id: "matching", label: "Matching engine", icon: Zap, essential: true },
-  { id: "status", label: "Network status", icon: Activity, essential: true },
-  { id: "audit", label: "Audit log", icon: ScrollText },
-  { id: "reports", label: "Reports", icon: BarChart3 },
-]
-
 export function PlatformAdminDashboard() {
   const { status } = useAppState()
   const [active, setActive] = useState("overview")
+  const [pendingBadgeCount, setPendingBadgeCount] = useState(0)
 
   useEffect(() => {
     if (status === "crisis") setActive("matching")
   }, [status])
+
+  useEffect(() => {
+    const unsub = subscribePendingCompanies((items) => {
+      setPendingBadgeCount(items.length)
+    })
+    return () => unsub()
+  }, [])
+
+  const nav: NavItem[] = [
+    { id: "overview", label: "Network control", icon: LayoutDashboard },
+    { id: "membership", label: "Membership", icon: Building2, badge: pendingBadgeCount },
+    { id: "matching", label: "Matching engine", icon: Zap, essential: true },
+    { id: "status", label: "Network status", icon: Activity, essential: true },
+    { id: "audit", label: "Audit log", icon: ScrollText },
+    { id: "reports", label: "Reports", icon: BarChart3 },
+    { id: "profile", label: "Admin profile", icon: User },
+  ]
 
   const showCrisis = status === "crisis" && active === "matching"
 
@@ -55,6 +71,7 @@ export function PlatformAdminDashboard() {
           {active === "status" && <PA_StatusTab />}
           {active === "audit" && <PA_AuditTab />}
           {active === "reports" && <PA_ReportsTab />}
+          {active === "profile" && <PA_ProfileTab />}
         </>
       )}
     </DashboardShell>
@@ -62,8 +79,16 @@ export function PlatformAdminDashboard() {
 }
 
 function PlatformCrisisView({ onStandDown }: { onStandDown: () => void }) {
-  const [resolved, setResolved] = useState<string[]>([])
-  const queue = matchPairs.filter((m) => m.state !== "matched")
+  const { session } = useAppState()
+  const [requests, setRequests] = useState<CapacityRequestDoc[]>([])
+
+  useEffect(() => {
+    const unsub = subscribeCompanyRequests("", setRequests)
+    return () => unsub()
+  }, [])
+
+  const searchingQueue = requests.filter((r) => r.status !== "matched")
+  const matchedCount = requests.filter((r) => r.status === "matched").length
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 animate-rise">
@@ -81,13 +106,13 @@ function PlatformCrisisView({ onStandDown }: { onStandDown: () => void }) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Requests in queue" value={queue.length - resolved.length} tone="crisis" />
-        <StatCard label="Auto-matched" value={matchPairs.filter((m) => m.state === "matched").length} tone="signal" />
+        <StatCard label="Requests in queue" value={searchingQueue.length} tone="crisis" />
+        <StatCard label="Auto-matched" value={matchedCount} tone="signal" />
         <StatCard label="Members activated" value={412} />
       </div>
 
       <Panel title="Unresolved match queue">
-        {queue.length - resolved.length === 0 ? (
+        {searchingQueue.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-8 text-center">
             <span className="grid h-11 w-11 place-items-center rounded-full bg-accent text-signal">
               <Zap className="h-5 w-5" />
@@ -97,19 +122,26 @@ function PlatformCrisisView({ onStandDown }: { onStandDown: () => void }) {
           </div>
         ) : (
           <ul className="space-y-3">
-            {queue
-              .filter((m) => !resolved.includes(m.id))
-              .map((m) => (
-                <li key={m.id} className="flex items-center justify-between gap-3 rounded-lg border border-crisis/30 bg-crisis/5 p-4">
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium">{m.capacity}</div>
-                    <div className="text-xs text-muted-foreground">{m.requester} · {m.request}</div>
-                  </div>
-                  <Button size="sm" className="shrink-0" onClick={() => setResolved((p) => [...p, m.id])}>
-                    Resolve
-                  </Button>
-                </li>
-              ))}
+            {searchingQueue.map((m) => (
+              <li key={m.id} className="flex items-center justify-between gap-3 rounded-lg border border-crisis/30 bg-crisis/5 p-4">
+                <div className="min-w-0">
+                  <div className="text-sm font-medium">{m.amount} ({m.kind})</div>
+                  <div className="text-xs text-muted-foreground">{m.companyName} · Request {m.id.substring(0, 8)}</div>
+                </div>
+                <Button
+                  size="sm"
+                  className="shrink-0"
+                  onClick={() =>
+                    confirmOrAssignMatch({
+                      requestId: m.id,
+                      actorName: session?.userName || "Platform admin",
+                    })
+                  }
+                >
+                  Resolve Match
+                </Button>
+              </li>
+            ))}
           </ul>
         )}
       </Panel>

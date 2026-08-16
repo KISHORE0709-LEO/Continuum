@@ -24,7 +24,25 @@ export interface CompanyDoc {
   creditBalance: number
   currentStockDays: number
   primaryRegion?: string
+  statedExposure?: string
+  contactName?: string
+  verifiedAt?: string
   createdAt?: string
+}
+
+export interface AuditLogEntryDoc {
+  id: string
+  actor: string
+  action: string
+  timestamp: string
+  relatedEntityId?: string
+}
+
+export interface MembershipSnapshotDoc {
+  id: string
+  month: string
+  members: number
+  timestamp: string
 }
 
 export interface UserDoc {
