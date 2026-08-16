@@ -250,29 +250,29 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
                   key={opt.role}
                   type="button"
                   onClick={() => handleSelectRole(opt.role)}
-                  className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white/95 p-6 text-left shadow-xl shadow-slate-900/5 transition-all duration-300 hover:border-teal-600 hover:bg-white hover:shadow-2xl hover:shadow-teal-600/15 hover:-translate-y-1 active:translate-y-0 cursor-pointer"
+                  className="group relative flex flex-col justify-between rounded-2xl border-2 border-emerald-500/60 dark:border-emerald-400/60 bg-white/95 dark:bg-slate-900/95 p-6 text-left shadow-xl shadow-emerald-950/10 transition-all duration-300 hover:border-emerald-500 dark:hover:border-emerald-400 hover:bg-white dark:hover:bg-slate-900 hover:shadow-2xl hover:shadow-emerald-600/20 hover:-translate-y-1 active:translate-y-0 cursor-pointer"
                 >
                   <div>
                     {/* Role Icon Badge */}
-                    <div className="grid h-12 w-12 place-items-center rounded-xl border border-teal-200/80 bg-teal-50/80 text-teal-700 group-hover:border-teal-600 group-hover:bg-teal-600 group-hover:text-white transition-all duration-300 mb-5 shadow-xs">
+                    <div className="grid h-12 w-12 place-items-center rounded-xl border-2 border-emerald-500/60 dark:border-emerald-400/60 bg-emerald-50/80 text-teal-700 dark:bg-emerald-950/50 dark:text-teal-300 group-hover:bg-teal-600 group-hover:text-white transition-all duration-300 mb-5 shadow-xs">
                       <Icon className="h-6 w-6" />
                     </div>
 
                     {/* Role Title */}
-                    <h3 className="text-xl font-bold text-slate-950 group-hover:text-teal-700 transition-colors">
+                    <h3 className="text-xl font-bold text-slate-950 dark:text-slate-100 group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors">
                       {opt.title}
                     </h3>
 
                     {/* Role Description */}
-                    <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-slate-600 group-hover:text-slate-700 transition-colors">
+                    <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300 group-hover:text-slate-700 dark:group-hover:text-slate-200 transition-colors">
                       “{opt.description}”
                     </p>
                   </div>
 
                   {/* Select Role Callout Button */}
-                  <div className="mt-6 flex items-center text-xs font-bold text-teal-600 group-hover:text-teal-700 transition-colors pt-3 border-t border-slate-100">
+                  <div className="mt-6 flex items-center text-xs font-bold text-teal-600 dark:text-teal-400 group-hover:text-teal-700 transition-colors pt-3 border-t border-slate-100 dark:border-slate-800">
                     <span>Select Role</span>
-                    <ArrowRight className="ml-1.5 h-4 w-4 group-hover:translate-x-1 transition-transform text-teal-600" />
+                    <ArrowRight className="ml-1.5 h-4 w-4 group-hover:translate-x-1 transition-transform text-teal-600 dark:text-teal-400" />
                   </div>
                 </button>
               )
@@ -285,10 +285,10 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
         </div>
       ) : (
         /* STEP 2: ROLE-BASED AUTHENTICATION FORM IN LIGHT MODE CARD */
-        <div className="animate-rise rounded-2xl border border-slate-200/90 bg-white/95 p-6 sm:p-8 shadow-2xl shadow-slate-900/10 space-y-6 text-slate-900">
+        <div className="animate-rise rounded-2xl border-2 border-emerald-500/60 dark:border-emerald-400/60 bg-white/95 dark:bg-slate-900/95 p-6 sm:p-8 shadow-2xl shadow-emerald-950/10 space-y-6 text-slate-900 dark:text-slate-100">
 
           {/* Selected Role Banner */}
-          <div className="flex items-center justify-between rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-3">
+          <div className="flex items-center justify-between rounded-xl border-2 border-emerald-500/60 dark:border-emerald-400/60 bg-emerald-500/10 dark:bg-emerald-950/40 px-4 py-3">
             <div className="flex items-center gap-3">
               {activeRoleOption && (
                 <div className="grid h-8 w-8 place-items-center rounded-lg bg-teal-600 text-white shadow-xs">
@@ -296,10 +296,10 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
                 </div>
               )}
               <div>
-                <span className="block text-[10px] font-mono font-bold text-teal-800 uppercase tracking-wider">
+                <span className="block text-[10px] font-mono font-bold text-teal-800 dark:text-teal-300 uppercase tracking-wider">
                   Selected Role
                 </span>
-                <span className="text-sm font-bold text-slate-950">
+                <span className="text-sm font-bold text-slate-950 dark:text-slate-100">
                   {activeRoleOption?.title}
                 </span>
               </div>
@@ -307,30 +307,30 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
             <button
               type="button"
               onClick={() => setSelectedRole(null)}
-              className="text-xs font-semibold text-slate-600 hover:text-teal-700 underline"
+              className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-400 underline"
             >
               Change
             </button>
           </div>
 
           {/* Mode Switcher: Login | Sign Up */}
-          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
             <div>
-              <h2 className="text-xl font-extrabold tracking-tight text-slate-950">
+              <h2 className="text-xl font-extrabold tracking-tight text-slate-950 dark:text-slate-100">
                 {authMode === "login"
                   ? `Login as ${activeRoleOption?.title}`
                   : `Create ${activeRoleOption?.title} Account`}
               </h2>
             </div>
-            <div className="flex rounded-lg bg-slate-100 p-1 border border-slate-200 text-xs">
+            <div className="flex rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border-2 border-emerald-500/60 dark:border-emerald-400/60 text-xs">
               <button
                 type="button"
                 onClick={() => setAuthMode("login")}
                 className={cn(
                   "rounded-md px-3 py-1 font-semibold transition-all",
                   authMode === "login"
-                    ? "bg-white text-teal-700 shadow-sm font-bold"
-                    : "text-slate-600 hover:text-slate-950"
+                    ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm font-bold"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-slate-100"
                 )}
               >
                 Log In
@@ -341,8 +341,8 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
                 className={cn(
                   "rounded-md px-3 py-1 font-semibold transition-all",
                   authMode === "signup"
-                    ? "bg-white text-teal-700 shadow-sm font-bold"
-                    : "text-slate-600 hover:text-slate-950"
+                    ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm font-bold"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-slate-100"
                 )}
               >
                 Sign Up
@@ -352,7 +352,7 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
 
           {/* Error Message Display */}
           {errorMsg && (
-            <div className="rounded-xl bg-rose-50 p-3.5 text-xs font-medium text-rose-700 border border-rose-200">
+            <div className="rounded-xl bg-rose-50 p-3.5 text-xs font-medium text-rose-700 border-2 border-rose-300">
               {errorMsg}
             </div>
           )}
@@ -364,7 +364,7 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
               variant="outline"
               onClick={handleGoogleSignIn}
               disabled={isLoading}
-              className="w-full flex items-center justify-center gap-3 rounded-full border border-slate-300 bg-white py-3 text-xs sm:text-sm font-bold text-slate-800 shadow-sm hover:bg-slate-50 hover:border-slate-400 transition-all cursor-pointer h-11"
+              className="w-full flex items-center justify-center gap-3 rounded-full border-2 border-emerald-500/60 dark:border-emerald-400/60 hover:border-emerald-500 bg-white dark:bg-slate-900 py-3 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer h-11"
             >
               <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24">
                 <path
@@ -388,8 +388,8 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
             </Button>
 
             <div className="relative flex items-center justify-center">
-              <div className="w-full border-t border-slate-200" />
-              <span className="absolute bg-white px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="w-full border-t border-slate-200 dark:border-slate-800" />
+              <span className="absolute bg-white dark:bg-slate-900 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 Or with work email
               </span>
             </div>
@@ -400,7 +400,7 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
             {authMode === "signup" && (
               <>
                 <div className="space-y-1.5">
-                  <Label htmlFor="fullName" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="fullName" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Full Name
                   </Label>
                   <Input
@@ -410,11 +410,11 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
                     placeholder="e.g. Mariam Haddad"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="bg-slate-50 border-slate-200 text-slate-950 focus:border-teal-600 focus:bg-white"
+                    className="bg-slate-50 dark:bg-slate-800/80 border-2 border-emerald-500/60 dark:border-emerald-400/60 text-slate-950 dark:text-white focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="companyName" className="text-xs font-semibold text-slate-700">
+                  <Label htmlFor="companyName" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Company Name
                   </Label>
                   <Input
@@ -424,14 +424,14 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
                     placeholder="e.g. Delta Refining Co."
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
-                    className="bg-slate-50 border-slate-200 text-slate-950 focus:border-teal-600 focus:bg-white"
+                    className="bg-slate-50 dark:bg-slate-800/80 border-2 border-emerald-500/60 dark:border-emerald-400/60 text-slate-950 dark:text-white focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800"
                   />
                 </div>
               </>
             )}
 
             <div className="space-y-1.5">
-              <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
+              <Label htmlFor="email" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Work Email
               </Label>
               <Input
@@ -441,12 +441,12 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
                 placeholder="e.g. mariam@deltarefining.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="bg-slate-50 border-slate-200 text-slate-950 focus:border-teal-600 focus:bg-white"
+                className="bg-slate-50 dark:bg-slate-800/80 border-2 border-emerald-500/60 dark:border-emerald-400/60 text-slate-950 dark:text-white focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800"
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="password" className="text-xs font-semibold text-slate-700">
+              <Label htmlFor="password" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Password
               </Label>
               <div className="relative">
@@ -456,7 +456,7 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="bg-slate-50 border-slate-200 text-slate-950 focus:border-teal-600 focus:bg-white pr-10"
+                  className="bg-slate-50 dark:bg-slate-800/80 border-2 border-emerald-500/60 dark:border-emerald-400/60 text-slate-950 dark:text-white focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800 pr-10"
                 />
                 <button
                   type="button"
@@ -471,7 +471,7 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
 
             {authMode === "signup" && (
               <div className="space-y-1.5">
-                <Label htmlFor="confirmPassword" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="confirmPassword" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Confirm Password
                 </Label>
                 <div className="relative">
@@ -481,7 +481,7 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="bg-slate-50 border-slate-200 text-slate-950 focus:border-teal-600 focus:bg-white pr-10"
+                    className="bg-slate-50 dark:bg-slate-800/80 border-2 border-emerald-500/60 dark:border-emerald-400/60 text-slate-950 dark:text-white focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800 pr-10"
                   />
                   <button
                     type="button"
@@ -497,7 +497,7 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
 
             {authMode === "login" && (
               <div className="flex items-center justify-between pt-1">
-                <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={rememberMe}
