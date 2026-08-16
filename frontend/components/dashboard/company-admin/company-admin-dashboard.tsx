@@ -16,6 +16,10 @@ import { Panel, StatCard } from "@/components/dashboard/ui"
 import { Button } from "@/components/ui/button"
 import { useAppState } from "@/components/app-state"
 import {
+  subscribeCompanyPendingApprovals,
+  DEFAULT_COMPANY_ID,
+} from "@/lib/services"
+import {
   CA_ApprovalsTab,
   CA_BackupTab,
   CA_CapacityTab,
@@ -25,23 +29,33 @@ import {
   CA_TeamTab,
 } from "./tabs"
 
-const nav: NavItem[] = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "approvals", label: "Approvals", icon: CheckSquare, essential: true, badge: 3 },
-  { id: "team", label: "Team", icon: Users },
-  { id: "capacity", label: "Company capacity", icon: Ship },
-  { id: "backup", label: "Backup deals", icon: ShieldCheck },
-  { id: "reports", label: "Reports", icon: BarChart3 },
-  { id: "settings", label: "Settings", icon: Settings },
-]
-
 export function CompanyAdminDashboard() {
-  const { status } = useAppState()
+  const { status, session } = useAppState()
   const [active, setActive] = useState("overview")
+  const [pendingCount, setPendingCount] = useState(0)
+
+  const companyId = session?.companyId || DEFAULT_COMPANY_ID
 
   useEffect(() => {
     if (status === "crisis") setActive("approvals")
   }, [status])
+
+  useEffect(() => {
+    const unsub = subscribeCompanyPendingApprovals(companyId, (items) => {
+      setPendingCount(items.length)
+    })
+    return () => unsub()
+  }, [companyId])
+
+  const nav: NavItem[] = [
+    { id: "overview", label: "Overview", icon: LayoutDashboard },
+    { id: "approvals", label: "Approvals", icon: CheckSquare, essential: true, badge: pendingCount },
+    { id: "team", label: "Team", icon: Users },
+    { id: "capacity", label: "Company capacity", icon: Ship },
+    { id: "backup", label: "Backup deals", icon: ShieldCheck },
+    { id: "reports", label: "Reports", icon: BarChart3 },
+    { id: "settings", label: "Settings", icon: Settings },
+  ]
 
   const showCrisis = status === "crisis" && active === "approvals"
 
@@ -65,6 +79,7 @@ export function CompanyAdminDashboard() {
 }
 
 function CompanyAdminCrisisView() {
+  const { session } = useAppState()
   const [confirmed, setConfirmed] = useState<string[]>([])
   const activations = [
     { id: "act-1", detail: "1 × Suezmax slot — Northwind Shipping", member: "Requested by M. Haddad (R-768)" },
@@ -78,7 +93,7 @@ function CompanyAdminCrisisView() {
           <Siren className="h-3.5 w-3.5" /> Action required — confirm activations
         </span>
         <h1 className="mt-4 text-balance text-3xl font-semibold tracking-tight">
-          Two matched activations need your confirmation for Delta Refining.
+          Two matched activations need your confirmation for {session?.companyName || "Delta Refining"}.
         </h1>
         <p className="mx-auto mt-3 max-w-xl text-pretty text-muted-foreground">
           The network already secured these before the market moved. Confirm each one to lock it in for

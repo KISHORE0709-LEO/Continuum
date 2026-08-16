@@ -19,6 +19,8 @@ import {
 import { db } from "./firebase"
 import type {
   CompanyDoc,
+  UserDoc,
+  CreditTransactionDoc,
   ClosureIndexDoc,
   CapacityListingDoc,
   CapacityRequestDoc,
@@ -32,11 +34,13 @@ import type {
 /* Collection Names */
 const COLLECTIONS = {
   COMPANIES: "companies",
+  USERS: "users",
   LISTINGS: "capacityListings",
   REQUESTS: "capacityRequests",
   GROUP_BOOKINGS: "groupBookings",
   BACKUP_DEALS: "backupDeals",
   NOTIFICATIONS: "notifications",
+  CREDIT_TRANSACTIONS: "creditTransactions",
   SYSTEM: "systemConfig",
 }
 
@@ -323,6 +327,116 @@ export async function seedFirestoreIfEmpty() {
 
       for (const item of initialNotifications) {
         await addDoc(collection(db, COLLECTIONS.NOTIFICATIONS), item)
+      }
+    }
+
+    // Seed Users (Team Members) if empty
+    const usersQuery = await getDocs(collection(db, COLLECTIONS.USERS))
+    if (usersQuery.empty) {
+      const initialUsers: Omit<UserDoc, "id">[] = [
+        {
+          companyId: DEFAULT_COMPANY_ID,
+          name: "Mariam Haddad",
+          email: "m.haddad@deltarefining.com",
+          role: "user",
+          title: "Supply lead",
+          status: "active",
+          lastLoginAt: "12m ago",
+          createdAt: new Date(Date.now() - 86400000 * 30).toISOString(),
+        },
+        {
+          companyId: DEFAULT_COMPANY_ID,
+          name: "Jon Okafor",
+          email: "j.okafor@deltarefining.com",
+          role: "user",
+          title: "Logistics analyst",
+          status: "active",
+          lastLoginAt: "1h ago",
+          createdAt: new Date(Date.now() - 86400000 * 20).toISOString(),
+        },
+        {
+          companyId: DEFAULT_COMPANY_ID,
+          name: "Lucas Fernandes",
+          email: "l.fernandes@deltarefining.com",
+          role: "user",
+          title: "Ops manager",
+          status: "active",
+          lastLoginAt: "yesterday",
+          createdAt: new Date(Date.now() - 86400000 * 15).toISOString(),
+        },
+        {
+          companyId: DEFAULT_COMPANY_ID,
+          name: "Priya Nair",
+          email: "p.nair@deltarefining.com",
+          role: "user",
+          title: "Trading desk",
+          status: "invited",
+          lastLoginAt: "Invitation sent",
+          createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+        },
+      ]
+
+      for (const u of initialUsers) {
+        await addDoc(collection(db, COLLECTIONS.USERS), u)
+      }
+    }
+
+    // Seed Credit Transactions if empty
+    const transactionsQuery = await getDocs(collection(db, COLLECTIONS.CREDIT_TRANSACTIONS))
+    if (transactionsQuery.empty) {
+      const initialTx: Omit<CreditTransactionDoc, "id">[] = [
+        {
+          companyId: DEFAULT_COMPANY_ID,
+          type: "earned",
+          amount: 8200,
+          kind: "Listing matched — Tanker berth L-3081",
+          period: "Q1",
+          timestamp: new Date(2026, 1, 15).toISOString(),
+        },
+        {
+          companyId: DEFAULT_COMPANY_ID,
+          type: "spent",
+          amount: 3100,
+          kind: "Group booking slot — Shared VLCC G-204",
+          period: "Q1",
+          timestamp: new Date(2026, 2, 10).toISOString(),
+        },
+        {
+          companyId: DEFAULT_COMPANY_ID,
+          type: "earned",
+          amount: 11400,
+          kind: "Listing matched — Pipeline allocation L-3070",
+          period: "Q2",
+          timestamp: new Date(2026, 4, 18).toISOString(),
+        },
+        {
+          companyId: DEFAULT_COMPANY_ID,
+          type: "spent",
+          amount: 6800,
+          kind: "Storage draw — Sohar tank farm",
+          period: "Q2",
+          timestamp: new Date(2026, 5, 22).toISOString(),
+        },
+        {
+          companyId: DEFAULT_COMPANY_ID,
+          type: "earned",
+          amount: 9700,
+          kind: "Listing matched — Storage L-3079",
+          period: "Q3",
+          timestamp: new Date(2026, 7, 5).toISOString(),
+        },
+        {
+          companyId: DEFAULT_COMPANY_ID,
+          type: "spent",
+          amount: 5200,
+          kind: "Emergency storage swap — Asterix Utilities",
+          period: "Q3",
+          timestamp: new Date(2026, 7, 14).toISOString(),
+        },
+      ]
+
+      for (const tx of initialTx) {
+        await addDoc(collection(db, COLLECTIONS.CREDIT_TRANSACTIONS), tx)
       }
     }
   } catch (err) {
@@ -670,4 +784,208 @@ export async function updateUserProfileAndCompany(params: {
     ...(params.currentStockDays !== undefined ? { currentStockDays: params.currentStockDays } : {}),
   })
 }
+
+/* -------------------------------------------------------------------------- */
+/* 8. Company Admin Functions                                                 */
+/* -------------------------------------------------------------------------- */
+
+export interface PendingApprovalItem {
+  id: string
+  collection: "listings" | "requests"
+  type: "Commitment" | "Request"
+  submittedBy: string
+  submitterId?: string
+  detail: string
+  submitted: string
+  createdAt: string
+  kind: CapacityKind
+  amount: string
+}
+
+export function subscribeCompanyPendingApprovals(
+  companyId: string,
+  callback: (items: PendingApprovalItem[]) => void
+): Unsubscribe {
+  const listingsRef = collection(db, COLLECTIONS.LISTINGS)
+  const qListings = query(listingsRef, where("companyId", "==", companyId), where("status", "==", "pending_approval"))
+
+  const requestsRef = collection(db, COLLECTIONS.REQUESTS)
+  const qRequests = query(requestsRef, where("companyId", "==", companyId), where("status", "==", "pending_approval"))
+
+  let currentListings: PendingApprovalItem[] = []
+  let currentRequests: PendingApprovalItem[] = []
+
+  function emit() {
+    const combined = [...currentListings, ...currentRequests]
+    combined.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    callback(combined)
+  }
+
+  const unsub1 = onSnapshot(qListings, (snap) => {
+    currentListings = snap.docs.map((d) => {
+      const data = d.data() as CapacityListingDoc
+      return {
+        id: d.id,
+        collection: "listings",
+        type: "Commitment",
+        submittedBy: data.createdBy || "Team member",
+        submitterId: data.createdBy,
+        detail: `List ${data.amount} (${data.kind}) into the pool`,
+        submitted: "Recent",
+        createdAt: data.createdAt || new Date().toISOString(),
+        kind: data.kind,
+        amount: data.amount,
+      }
+    })
+    emit()
+  })
+
+  const unsub2 = onSnapshot(qRequests, (snap) => {
+    currentRequests = snap.docs.map((d) => {
+      const data = d.data() as CapacityRequestDoc
+      return {
+        id: d.id,
+        collection: "requests",
+        type: "Request",
+        submittedBy: data.createdBy || "Team member",
+        submitterId: data.createdBy,
+        detail: `Request ${data.amount} (${data.kind}) — ${data.timeframe}`,
+        submitted: "Recent",
+        createdAt: data.createdAt || new Date().toISOString(),
+        kind: data.kind,
+        amount: data.amount,
+      }
+    })
+    emit()
+  })
+
+  return () => {
+    unsub1()
+    unsub2()
+  }
+}
+
+export async function approveListingByAdmin(listingId: string, companyId: string) {
+  const ref = doc(db, COLLECTIONS.LISTINGS, listingId)
+  const snap = await getDoc(ref)
+  if (!snap.exists()) return
+  const data = snap.data() as CapacityListingDoc
+
+  await updateDoc(ref, { status: "live" })
+
+  await addDoc(collection(db, COLLECTIONS.NOTIFICATIONS), {
+    companyId,
+    kind: "approval",
+    title: "Commitment approved",
+    detail: `Your listing for ${data.amount} (${data.kind}) is now live in the network pool.`,
+    time: "Just now",
+    unread: true,
+    createdAt: new Date().toISOString(),
+  })
+}
+
+export async function approveRequestByAdmin(requestId: string, companyId: string) {
+  const ref = doc(db, COLLECTIONS.REQUESTS, requestId)
+  const snap = await getDoc(ref)
+  if (!snap.exists()) return
+  const data = snap.data() as CapacityRequestDoc
+
+  await updateDoc(ref, { status: "searching" })
+
+  await addDoc(collection(db, COLLECTIONS.NOTIFICATIONS), {
+    companyId,
+    kind: "approval",
+    title: "Capacity request approved",
+    detail: `Your request for ${data.amount} (${data.kind}) has been approved and is searching for network matches.`,
+    time: "Just now",
+    unread: true,
+    createdAt: new Date().toISOString(),
+  })
+
+  await runMatchingEngine(requestId, data.kind, data.companyId, data.companyName)
+}
+
+export async function declineItemByAdmin(
+  targetCollection: "listings" | "requests",
+  itemId: string,
+  companyId: string,
+  reason?: string
+) {
+  const colName = targetCollection === "listings" ? COLLECTIONS.LISTINGS : COLLECTIONS.REQUESTS
+  const ref = doc(db, colName, itemId)
+  await updateDoc(ref, { status: "declined" })
+
+  await addDoc(collection(db, COLLECTIONS.NOTIFICATIONS), {
+    companyId,
+    kind: "status",
+    title: "Submission declined",
+    detail: reason ? `Your submission was declined: ${reason}` : "Your submission was declined by your company admin.",
+    time: "Just now",
+    unread: true,
+    createdAt: new Date().toISOString(),
+  })
+}
+
+export function subscribeCompanyTeam(companyId: string, callback: (users: UserDoc[]) => void): Unsubscribe {
+  const ref = collection(db, COLLECTIONS.USERS)
+  const q = query(ref, where("companyId", "==", companyId))
+  return onSnapshot(q, (snap) => {
+    const items: UserDoc[] = snap.docs.map((d) => ({
+      id: d.id,
+      ...d.data(),
+    })) as UserDoc[]
+    items.sort((a, b) => (a.status === "active" ? -1 : 1))
+    callback(items)
+  })
+}
+
+export async function inviteTeamMember(params: {
+  companyId: string
+  name: string
+  email: string
+  role: "user" | "company-admin"
+  title: string
+}) {
+  const newUser: Omit<UserDoc, "id"> = {
+    companyId: params.companyId,
+    name: params.name,
+    email: params.email,
+    role: params.role,
+    title: params.title,
+    status: "invited",
+    lastLoginAt: "Invitation sent",
+    createdAt: new Date().toISOString(),
+  }
+  await addDoc(collection(db, COLLECTIONS.USERS), newUser)
+}
+
+export function subscribeCreditTransactions(companyId: string, callback: (txs: CreditTransactionDoc[]) => void): Unsubscribe {
+  const ref = collection(db, COLLECTIONS.CREDIT_TRANSACTIONS)
+  const q = query(ref, where("companyId", "==", companyId))
+  return onSnapshot(q, (snap) => {
+    const items: CreditTransactionDoc[] = snap.docs.map((d) => ({
+      id: d.id,
+      ...d.data(),
+    })) as CreditTransactionDoc[]
+    items.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    callback(items)
+  })
+}
+
+export async function updateCompanySettings(params: {
+  companyId: string
+  name: string
+  industryType: string
+  primaryRegion: string
+  currentStockDays: number
+}) {
+  const ref = doc(db, COLLECTIONS.COMPANIES, params.companyId)
+  await updateDoc(ref, {
+    name: params.name,
+    industryType: params.industryType,
+    primaryRegion: params.primaryRegion,
+    currentStockDays: params.currentStockDays,
+  })
+}
+
 

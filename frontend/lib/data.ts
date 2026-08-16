@@ -23,8 +23,33 @@ export interface CompanyDoc {
   verificationStatus: "pending" | "verified" | "rejected"
   creditBalance: number
   currentStockDays: number
+  primaryRegion?: string
   createdAt?: string
 }
+
+export interface UserDoc {
+  id: string
+  companyId: string
+  email: string
+  name: string
+  role: Role
+  title?: string
+  status?: "active" | "invited"
+  lastLoginAt?: string
+  createdAt?: string
+}
+
+export interface CreditTransactionDoc {
+  id: string
+  companyId: string
+  type: "earned" | "spent"
+  amount: number
+  kind: string
+  period: string
+  timestamp: string
+  relatedEntityId?: string
+}
+
 
 export interface ClosureIndexDoc {
   currentValue: number

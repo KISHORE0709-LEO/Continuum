@@ -103,7 +103,7 @@ export function DashboardShell({
 
           {/* User Profile & Company Info Badge (Clickable for Editing) */}
           <div
-            onClick={() => onSelect("profile")}
+            onClick={() => onSelect(session.role === "company-admin" ? "settings" : "profile")}
             className="rounded-xl border border-border/80 bg-secondary/50 p-3.5 shadow-xs space-y-2 cursor-pointer hover:border-teal-500/50 hover:bg-secondary/80 transition-all group"
             title="Click to edit profile"
           >
