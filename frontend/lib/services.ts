@@ -26,6 +26,8 @@ import type {
   ClosureIndexDoc,
   CapacityListingDoc,
   CapacityRequestDoc,
+  MatchDoc,
+  MatchStatus,
   GroupBookingDoc,
   BackupDealDoc,
   NotificationDoc,
@@ -39,6 +41,7 @@ const COLLECTIONS = {
   USERS: "users",
   LISTINGS: "capacityListings",
   REQUESTS: "capacityRequests",
+  MATCHES: "matches",
   GROUP_BOOKINGS: "groupBookings",
   BACKUP_DEALS: "backupDeals",
   NOTIFICATIONS: "notifications",
@@ -532,6 +535,79 @@ export async function seedFirestoreIfEmpty() {
         await addDoc(collection(db, COLLECTIONS.MEMBERSHIP_SNAPSHOTS), s)
       }
     }
+
+    // Seed Matches if empty
+    const matchesQuery = await getDocs(collection(db, COLLECTIONS.MATCHES))
+    if (matchesQuery.empty) {
+      const initialMatches: Omit<MatchDoc, "id">[] = [
+        {
+          requestId: "req-771-storage",
+          requestingCompanyId: DEFAULT_COMPANY_ID,
+          requestingCompany: DEFAULT_COMPANY_NAME,
+          providingCompanyId: "c-asterix",
+          providingCompany: "Asterix Utilities",
+          resourceKind: "Storage",
+          capacityAmount: "60,000 bbl",
+          confidenceScore: 94,
+          confidenceTier: "high",
+          status: "Auto-Matched",
+          createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
+          matchReason: "Automated high-confidence match: exact storage specification, regional berth alignment, 94% fit score.",
+          timeframe: "Next 30 days",
+          region: "Jebel Ali",
+        },
+        {
+          requestId: "req-770-storage",
+          requestingCompanyId: "c-helix",
+          requestingCompany: "Helix Chemicals",
+          providingCompanyId: "c-gulf-crescent",
+          providingCompany: "Gulf Crescent Energy",
+          resourceKind: "Storage",
+          capacityAmount: "220,000 bbl",
+          confidenceScore: 88,
+          confidenceTier: "high",
+          status: "Auto-Matched",
+          createdAt: new Date(Date.now() - 3600000 * 12).toISOString(),
+          matchReason: "Automated high-confidence match: chemical grade bulk storage reserve.",
+          timeframe: "Q3-Q4",
+          region: "Sohar",
+        },
+        {
+          requestId: "req-766-suezmax",
+          requestingCompanyId: "c-cedar-bay",
+          requestingCompany: "Cedar Bay Refining",
+          providingCompanyId: "c-northwind",
+          providingCompany: "Northwind Shipping",
+          resourceKind: "Tanker slot",
+          capacityAmount: "2 × Suezmax",
+          confidenceScore: 71,
+          confidenceTier: "medium",
+          status: "Needs Review",
+          createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+          matchReason: "Review Queue: volume matches 85% of target window, regional ETA requires Platform Admin manual approval.",
+          timeframe: "Within 2 weeks",
+          region: "Fujairah",
+        },
+        {
+          requestId: "req-768-suezmax",
+          requestingCompanyId: DEFAULT_COMPANY_ID,
+          requestingCompany: DEFAULT_COMPANY_NAME,
+          resourceKind: "Tanker slot",
+          capacityAmount: "1 × Suezmax",
+          confidenceScore: 35,
+          confidenceTier: "low",
+          status: "Pending",
+          createdAt: new Date(Date.now() - 3600000 * 1).toISOString(),
+          matchReason: "Pending pool allocation: candidate searching active in Fujairah berth pool.",
+          timeframe: "Within 2 weeks",
+          region: "Fujairah",
+        },
+      ]
+
+      for (const m of initialMatches) {
+        await addDoc(collection(db, COLLECTIONS.MATCHES), m)
+      }
+    }
   } catch (err) {
     console.warn("Auto-seeding error (non-fatal):", err)
   }
@@ -666,7 +742,7 @@ export async function approveCapacityListing(listingId: string) {
 // 4. Capacity Requests & Matching Engine
 export function subscribeCompanyRequests(companyId: string, callback: (requests: CapacityRequestDoc[]) => void): Unsubscribe {
   const ref = collection(db, COLLECTIONS.REQUESTS)
-  const q = query(ref, where("companyId", "==", companyId))
+  const q = companyId ? query(ref, where("companyId", "==", companyId)) : query(ref)
   return onSnapshot(q, (snap) => {
     const items: CapacityRequestDoc[] = snap.docs.map((d) => ({
       id: d.id,
@@ -692,7 +768,7 @@ export async function createCapacityRequest(params: {
     kind: params.kind,
     amount: params.amount,
     timeframe: params.timeframe,
-    status: "searching",
+    status: "pending_approval",
     createdBy: params.createdBy,
     createdAt: new Date().toISOString(),
   }
@@ -700,65 +776,249 @@ export async function createCapacityRequest(params: {
   const docRef = await addDoc(collection(db, COLLECTIONS.REQUESTS), newRequest)
   const reqId = docRef.id
 
-  // Run automated matching logic
-  await runMatchingEngine(reqId, params.kind, params.companyId, params.companyName)
+  await addDoc(collection(db, COLLECTIONS.NOTIFICATIONS), {
+    companyId: params.companyId,
+    kind: "approval",
+    title: "Capacity request submitted for admin review",
+    detail: `Your request for ${params.kind} (${params.amount}) was submitted and requires company admin sign-off.`,
+    time: "Just now",
+    unread: true,
+    createdAt: new Date().toISOString(),
+  })
 
   return reqId
 }
 
 export async function runMatchingEngine(requestId: string, kind: CapacityKind, companyId: string, companyName: string) {
   try {
-    // Find live listings in pool matching the requested capacity kind from OTHER companies
-    const listingsRef = collection(db, COLLECTIONS.LISTINGS)
-    const q = query(listingsRef, where("kind", "==", kind), where("status", "==", "live"))
-    const snap = await getDocs(q)
+    const reqRef = doc(db, COLLECTIONS.REQUESTS, requestId)
+    const reqSnap = await getDoc(reqRef)
+    if (!reqSnap.exists()) return
+    const reqData = reqSnap.data() as CapacityRequestDoc
 
-    const candidates = snap.docs
+    const listingsRef = collection(db, COLLECTIONS.LISTINGS)
+    const qListings = query(listingsRef, where("status", "==", "live"))
+    const snapListings = await getDocs(qListings)
+
+    const candidates = snapListings.docs
       .map((d) => ({ id: d.id, ...d.data() }) as CapacityListingDoc)
       .filter((l) => l.companyId !== companyId)
 
-    if (candidates.length > 0) {
-      const matchedListing = candidates[0]
+    let bestCandidate: CapacityListingDoc | null = null
+    let highestScore = 0
 
-      // Match found: update request and listing
-      const reqRef = doc(db, COLLECTIONS.REQUESTS, requestId)
+    for (const cand of candidates) {
+      let score = 0
+      if (cand.kind === kind) score += 60
+      else continue
+
+      if (cand.region && cand.region.toLowerCase() === (reqData.timeframe || "").toLowerCase()) {
+        score += 15
+      } else {
+        score += 10
+      }
+
+      const reqNum = parseInt(reqData.amount) || 50000
+      const candNum = parseInt(cand.amount) || 50000
+      const ratio = Math.min(1.0, candNum / reqNum)
+      score += Math.round(ratio * 20)
+      score += 5
+
+      if (score > highestScore) {
+        highestScore = score
+        bestCandidate = cand
+      }
+    }
+
+    const confidenceScore = Math.min(98, Math.max(35, highestScore || 35))
+    let confidenceTier: "high" | "medium" | "low" = "low"
+    let matchStatus: MatchStatus = "Pending"
+
+    if (confidenceScore >= 80) {
+      confidenceTier = "high"
+      matchStatus = "Auto-Matched"
+    } else if (confidenceScore >= 40) {
+      confidenceTier = "medium"
+      matchStatus = "Needs Review"
+    } else {
+      confidenceTier = "low"
+      matchStatus = "Pending"
+    }
+
+    if (bestCandidate && matchStatus === "Auto-Matched") {
       await updateDoc(reqRef, {
         status: "matched",
-        matchedWith: matchedListing.company,
-        matchedListingId: matchedListing.id,
-        matchedCompanyId: matchedListing.companyId,
+        matchedWith: bestCandidate.company,
+        matchedListingId: bestCandidate.id,
+        matchedCompanyId: bestCandidate.companyId,
       })
 
-      const listingRef = doc(db, COLLECTIONS.LISTINGS, matchedListing.id)
-      await updateDoc(listingRef, {
-        status: "matched",
+      const listingRef = doc(db, COLLECTIONS.LISTINGS, bestCandidate.id)
+      await updateDoc(listingRef, { status: "matched" })
+
+      await addDoc(collection(db, COLLECTIONS.MATCHES), {
+        requestId,
+        listingId: bestCandidate.id,
+        requestingCompanyId: companyId,
+        requestingCompany: companyName,
+        providingCompanyId: bestCandidate.companyId,
+        providingCompany: bestCandidate.company,
+        resourceKind: kind,
+        capacityAmount: reqData.amount,
+        confidenceScore,
+        confidenceTier,
+        status: "Auto-Matched",
+        createdAt: new Date().toISOString(),
+        matchReason: `Automated high-confidence match (${confidenceScore}% score): exact capacity fit with ${bestCandidate.company}.`,
+        timeframe: reqData.timeframe,
+        region: bestCandidate.region || "Gulf Region",
       })
 
-      // Notify requester
       await addDoc(collection(db, COLLECTIONS.NOTIFICATIONS), {
-        companyId: companyId,
+        companyId,
         kind: "match",
-        title: `Request matched with ${matchedListing.company}`,
-        detail: `Your request for ${kind} matched live pool capacity from ${matchedListing.company}.`,
+        title: `Auto-Matched with ${bestCandidate.company}`,
+        detail: `High confidence match (${confidenceScore}%) achieved for ${kind} (${reqData.amount}).`,
         time: "Just now",
         unread: true,
         createdAt: new Date().toISOString(),
       })
 
-      // Notify supplier
-      await addDoc(collection(db, COLLECTIONS.NOTIFICATIONS), {
-        companyId: matchedListing.companyId,
-        kind: "match",
-        title: `Capacity matched with ${companyName}`,
-        detail: `Your banked ${matchedListing.kind} (${matchedListing.amount}) was matched to ${companyName}.`,
-        time: "Just now",
-        unread: true,
+      await logAuditEntry("Matching Engine", `Auto-Matched request R-${requestId.substring(0, 6)} ↔ ${bestCandidate.company} (${confidenceScore}% score)`, requestId)
+    } else if (bestCandidate && matchStatus === "Needs Review") {
+      await updateDoc(reqRef, {
+        status: "needs_review",
+        matchedWith: bestCandidate.company,
+        matchedListingId: bestCandidate.id,
+        matchedCompanyId: bestCandidate.companyId,
+      })
+
+      await addDoc(collection(db, COLLECTIONS.MATCHES), {
+        requestId,
+        listingId: bestCandidate.id,
+        requestingCompanyId: companyId,
+        requestingCompany: companyName,
+        providingCompanyId: bestCandidate.companyId,
+        providingCompany: bestCandidate.company,
+        resourceKind: kind,
+        capacityAmount: reqData.amount,
+        confidenceScore,
+        confidenceTier,
+        status: "Needs Review",
         createdAt: new Date().toISOString(),
+        matchReason: `Uncertain match (${confidenceScore}% score): candidate ${bestCandidate.company} requires Platform Admin approval.`,
+        timeframe: reqData.timeframe,
+        region: bestCandidate.region || "Gulf Region",
+      })
+
+      await logAuditEntry("Matching Engine", `Queued match R-${requestId.substring(0, 6)} for Platform Admin review (${confidenceScore}% score)`, requestId)
+    } else {
+      await addDoc(collection(db, COLLECTIONS.MATCHES), {
+        requestId,
+        requestingCompanyId: companyId,
+        requestingCompany: companyName,
+        resourceKind: kind,
+        capacityAmount: reqData.amount,
+        confidenceScore: 35,
+        confidenceTier: "low",
+        status: "Pending",
+        createdAt: new Date().toISOString(),
+        matchReason: "Searching pool: pending live capacity listing match.",
+        timeframe: reqData.timeframe,
       })
     }
   } catch (err) {
     console.error("Matching engine error:", err)
   }
+}
+
+export function subscribeMatches(callback: (matches: MatchDoc[]) => void): Unsubscribe {
+  const ref = collection(db, COLLECTIONS.MATCHES)
+  return onSnapshot(ref, (snap) => {
+    const items: MatchDoc[] = snap.docs.map((d) => ({
+      id: d.id,
+      ...d.data(),
+    })) as MatchDoc[]
+    items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    callback(items)
+  })
+}
+
+export async function approveMatchByPlatformAdmin(matchId: string, actorName = "Platform admin") {
+  const matchRef = doc(db, COLLECTIONS.MATCHES, matchId)
+  const matchSnap = await getDoc(matchRef)
+  if (!matchSnap.exists()) return
+  const matchData = matchSnap.data() as MatchDoc
+
+  await updateDoc(matchRef, {
+    status: "Approved",
+    updatedAt: new Date().toISOString(),
+  })
+
+  if (matchData.requestId) {
+    const reqRef = doc(db, COLLECTIONS.REQUESTS, matchData.requestId)
+    await updateDoc(reqRef, {
+      status: "matched",
+      matchedWith: matchData.providingCompany || "Network Pool",
+    })
+  }
+
+  if (matchData.listingId) {
+    const listRef = doc(db, COLLECTIONS.LISTINGS, matchData.listingId)
+    await updateDoc(listRef, {
+      status: "matched",
+    })
+  }
+
+  await logAuditEntry(actorName, `Manually approved match M-${matchId.substring(0, 6)}: ${matchData.requestingCompany} ↔ ${matchData.providingCompany || "Network Pool"}`)
+
+  if (matchData.requestingCompanyId) {
+    await addDoc(collection(db, COLLECTIONS.NOTIFICATIONS), {
+      companyId: matchData.requestingCompanyId,
+      kind: "match",
+      title: "Match Approved by Platform Admin",
+      detail: `Your request for ${matchData.resourceKind} (${matchData.capacityAmount}) match with ${matchData.providingCompany || "partner"} was confirmed.`,
+      time: "Just now",
+      unread: true,
+      createdAt: new Date().toISOString(),
+    })
+  }
+}
+
+export async function rejectMatchByPlatformAdmin(matchId: string, reason?: string, actorName = "Platform admin") {
+  const matchRef = doc(db, COLLECTIONS.MATCHES, matchId)
+  const matchSnap = await getDoc(matchRef)
+  if (!matchSnap.exists()) return
+  const matchData = matchSnap.data() as MatchDoc
+
+  await updateDoc(matchRef, {
+    status: "Rejected",
+    matchReason: reason ? `Rejected by Platform Admin: ${reason}` : "Match declined during Platform Admin review.",
+    updatedAt: new Date().toISOString(),
+  })
+
+  if (matchData.requestId) {
+    const reqRef = doc(db, COLLECTIONS.REQUESTS, matchData.requestId)
+    await updateDoc(reqRef, {
+      status: "searching",
+      matchedWith: "",
+    })
+  }
+
+  await logAuditEntry(actorName, `Rejected match M-${matchId.substring(0, 6)}: ${matchData.requestingCompany}`)
+}
+
+export async function triggerGlobalMatchingSweep(actorName = "Platform admin") {
+  const reqRef = collection(db, COLLECTIONS.REQUESTS)
+  const q = query(reqRef, where("status", "==", "searching"))
+  const snap = await getDocs(q)
+
+  for (const docSnap of snap.docs) {
+    const req = docSnap.data() as CapacityRequestDoc
+    await runMatchingEngine(docSnap.id, req.kind, req.companyId, req.companyName)
+  }
+
+  await logAuditEntry(actorName, `Triggered global matching engine sweep across ${snap.docs.length} active requests.`)
 }
 
 // 5. Group Bookings
@@ -902,11 +1162,17 @@ export interface PendingApprovalItem {
   type: "Commitment" | "Request"
   submittedBy: string
   submitterId?: string
+  companyName?: string
   detail: string
   submitted: string
   createdAt: string
   kind: CapacityKind
   amount: string
+  region?: string
+  window?: string
+  timeframe?: string
+  credits?: number
+  status: string
 }
 
 export function subscribeCompanyPendingApprovals(
@@ -937,11 +1203,16 @@ export function subscribeCompanyPendingApprovals(
         type: "Commitment",
         submittedBy: data.createdBy || "Team member",
         submitterId: data.createdBy,
+        companyName: data.company || "Company",
         detail: `List ${data.amount} (${data.kind}) into the pool`,
-        submitted: "Recent",
+        submitted: "Pending Approval",
         createdAt: data.createdAt || new Date().toISOString(),
         kind: data.kind,
         amount: data.amount,
+        region: data.region || "Fujairah",
+        window: data.window || "Flexible",
+        credits: data.credits || 2500,
+        status: data.status,
       }
     })
     emit()
@@ -956,11 +1227,14 @@ export function subscribeCompanyPendingApprovals(
         type: "Request",
         submittedBy: data.createdBy || "Team member",
         submitterId: data.createdBy,
+        companyName: data.companyName || "Company",
         detail: `Request ${data.amount} (${data.kind}) — ${data.timeframe}`,
-        submitted: "Recent",
+        submitted: "Pending Approval",
         createdAt: data.createdAt || new Date().toISOString(),
         kind: data.kind,
         amount: data.amount,
+        timeframe: data.timeframe || "Immediate",
+        status: data.status,
       }
     })
     emit()

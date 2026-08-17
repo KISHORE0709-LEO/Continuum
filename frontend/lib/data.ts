@@ -85,7 +85,7 @@ export interface CapacityListingDoc {
   window: string
   region: string
   credits: number
-  status: "live" | "pending_approval" | "matched" | "expired"
+  status: "live" | "pending_approval" | "matched" | "expired" | "declined"
   createdBy: string
   createdAt: string
 }
@@ -97,12 +97,34 @@ export interface CapacityRequestDoc {
   kind: CapacityKind
   amount: string
   timeframe: string
-  status: "matched" | "searching" | "pending_approval" | "fulfilled" | "cancelled"
+  status: "matched" | "searching" | "pending_approval" | "needs_review" | "fulfilled" | "cancelled" | "declined"
   matchedWith?: string
   matchedListingId?: string
   matchedCompanyId?: string
   createdBy: string
   createdAt: string
+}
+
+export type MatchStatus = "Auto-Matched" | "Needs Review" | "Approved" | "Rejected" | "Pending"
+
+export interface MatchDoc {
+  id: string
+  requestId: string
+  requestingCompanyId: string
+  requestingCompany: string
+  providingCompanyId?: string
+  providingCompany?: string
+  listingId?: string
+  resourceKind: CapacityKind
+  capacityAmount: string
+  confidenceScore: number
+  confidenceTier: "high" | "medium" | "low"
+  status: MatchStatus
+  createdAt: string
+  updatedAt?: string
+  matchReason?: string
+  timeframe?: string
+  region?: string
 }
 
 export interface GroupBookingDoc {

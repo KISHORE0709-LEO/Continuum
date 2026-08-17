@@ -167,7 +167,9 @@ export function CA_ApprovalsTab() {
   const [pendingItems, setPendingItems] = useState<PendingApprovalItem[]>([])
   const [declineReasonMap, setDeclineReasonMap] = useState<Record<string, string>>({})
   const [activeDeclineId, setActiveDeclineId] = useState<string | null>(null)
-  const [decidedMap, setDecidedMap] = useState<Record<string, "approved" | "declined">>({})
+  const [selectedDetailItem, setSelectedDetailItem] = useState<PendingApprovalItem | null>(null)
+  const [processingId, setProcessingId] = useState<string | null>(null)
+  const [decidedMap, setDecidedMap] = useState<Record<string, { type: string; action: "approved" | "declined" }>>({})
 
   useEffect(() => {
     const unsub = subscribeCompanyPendingApprovals(companyId, setPendingItems)
@@ -175,88 +177,283 @@ export function CA_ApprovalsTab() {
   }, [companyId])
 
   async function handleApprove(item: PendingApprovalItem) {
-    if (item.collection === "listings") {
-      await approveListingByAdmin(item.id, companyId)
-    } else {
-      await approveRequestByAdmin(item.id, companyId)
+    setProcessingId(item.id)
+    try {
+      if (item.collection === "listings") {
+        await approveListingByAdmin(item.id, companyId)
+      } else {
+        await approveRequestByAdmin(item.id, companyId)
+      }
+      setDecidedMap((prev) => ({ ...prev, [item.id]: { type: item.type, action: "approved" } }))
+      if (selectedDetailItem?.id === item.id) setSelectedDetailItem(null)
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setProcessingId(null)
     }
-    setDecidedMap((prev) => ({ ...prev, [item.id]: "approved" }))
   }
 
   async function handleDecline(item: PendingApprovalItem) {
-    const reason = declineReasonMap[item.id] || ""
-    await declineItemByAdmin(item.collection, item.id, companyId, reason)
-    setDecidedMap((prev) => ({ ...prev, [item.id]: "declined" }))
-    setActiveDeclineId(null)
+    setProcessingId(item.id)
+    try {
+      const reason = declineReasonMap[item.id] || ""
+      await declineItemByAdmin(item.collection, item.id, companyId, reason)
+      setDecidedMap((prev) => ({ ...prev, [item.id]: { type: item.type, action: "declined" } }))
+      setActiveDeclineId(null)
+      if (selectedDetailItem?.id === item.id) setSelectedDetailItem(null)
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setProcessingId(null)
+    }
   }
+
+  const commitmentsCount = pendingItems.filter((i) => i.type === "Commitment").length
+  const requestsCount = pendingItems.filter((i) => i.type === "Request").length
 
   return (
     <div className="space-y-6">
       <PageHeading
-        title="Approvals"
-        description="Members propose commitments and requests. Nothing reaches the network until you approve it."
+        title="Company admin approval queue"
+        description="Every capacity listing and request submitted by company users requires your sign-off before entering the network pool or matching engine."
       />
 
+      {/* Top summary stats */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard label="Pending approvals" value={pendingItems.length} tone={pendingItems.length > 0 ? "default" : "signal"} hint="Awaiting company admin review" />
+        <StatCard label="Capacity offers (Commitments)" value={commitmentsCount} tone="signal" hint="Proposals to bank spare capacity" />
+        <StatCard label="Capacity requests" value={requestsCount} hint="Requests searching for pool matches" />
+      </div>
+
       {pendingItems.length === 0 ? (
-        <Placeholder>All caught up — no approvals waiting.</Placeholder>
+        <Placeholder>
+          <div className="flex flex-col items-center gap-2 py-4">
+            <CheckCircle className="h-8 w-8 text-teal-500" />
+            <p className="font-semibold text-foreground">All caught up — no pending approvals.</p>
+            <p className="text-xs text-muted-foreground">Any new capacity listing or request submitted by team members will automatically appear here for review.</p>
+          </div>
+        </Placeholder>
       ) : (
-        <div className="space-y-3">
-          {pendingItems.map((a) => (
-            <Panel key={a.id}>
-              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Tag tone={a.type === "Commitment" ? "signal" : "neutral"}>{a.type}</Tag>
-                    <span className="text-xs text-muted-foreground font-mono">{a.id.substring(0, 8)}</span>
-                  </div>
-                  <p className="mt-2 text-sm font-medium">{a.detail}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Submitted by {a.submittedBy}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {activeDeclineId === a.id ? (
-                    <div className="flex items-center gap-2">
-                      <Input
-                        size={1}
-                        placeholder="Reason (optional)"
-                        className="h-8 text-xs w-44"
-                        value={declineReasonMap[a.id] || ""}
-                        onChange={(e) =>
-                          setDeclineReasonMap((p) => ({ ...p, [a.id]: e.target.value }))
-                        }
-                      />
-                      <Button size="sm" variant="destructive" onClick={() => handleDecline(a)}>
-                        Confirm Decline
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setActiveDeclineId(null)}>
-                        Cancel
-                      </Button>
+        <div className="space-y-4">
+          {pendingItems.map((a) => {
+            const isOffer = a.type === "Commitment"
+            return (
+              <Panel key={a.id} className="relative overflow-hidden transition-all hover:border-teal-500/40">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                  
+                  {/* Left Column: Core Info */}
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Tag tone={isOffer ? "signal" : "neutral"}>
+                        {isOffer ? "Capacity Offer" : "Capacity Request"}
+                      </Tag>
+                      <span className="rounded-full bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-bold text-amber-600 dark:text-amber-400 animate-pulse">
+                        Pending Approval
+                      </span>
+                      <span className="text-xs font-mono text-muted-foreground">Ref: {a.id.substring(0, 8)}</span>
                     </div>
-                  ) : (
-                    <>
-                      <Button size="sm" variant="outline" onClick={() => setActiveDeclineId(a.id)}>
-                        <X className="mr-1 h-4 w-4" /> Decline
-                      </Button>
-                      <Button size="sm" onClick={() => handleApprove(a)}>
-                        <Check className="mr-1 h-4 w-4" /> Approve
-                      </Button>
-                    </>
-                  )}
+
+                    <div>
+                      <h3 className="text-base font-bold text-foreground">{a.detail}</h3>
+                      <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1 font-medium text-foreground">
+                          <Users className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" /> Submitted by {a.submittedBy}
+                        </span>
+                        <span>·</span>
+                        <span>Company: {session?.companyName || "Delta Refining Co."}</span>
+                        <span>·</span>
+                        <span>Submitted: {new Date(a.createdAt).toLocaleString()}</span>
+                      </div>
+                    </div>
+
+                    {/* Technical details badge strip */}
+                    <div className="flex flex-wrap items-center gap-3 text-xs pt-1">
+                      <span className="rounded-md bg-secondary/80 px-2.5 py-1 font-semibold text-foreground">
+                        Resource: {a.kind}
+                      </span>
+                      <span className="rounded-md bg-secondary/80 px-2.5 py-1 font-semibold text-foreground">
+                        Amount: {a.amount}
+                      </span>
+                      {a.region && (
+                        <span className="rounded-md bg-secondary/80 px-2.5 py-1 text-muted-foreground">
+                          Region: {a.region}
+                        </span>
+                      )}
+                      {a.timeframe && (
+                        <span className="rounded-md bg-secondary/80 px-2.5 py-1 text-muted-foreground">
+                          Timeframe: {a.timeframe}
+                        </span>
+                      )}
+                      {a.window && (
+                        <span className="rounded-md bg-secondary/80 px-2.5 py-1 text-muted-foreground">
+                          Window: {a.window}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Right Column: Actions */}
+                  <div className="flex shrink-0 items-center gap-2 border-t lg:border-t-0 pt-3 lg:pt-0 border-border">
+                    {activeDeclineId === a.id ? (
+                      <div className="flex items-center gap-2">
+                        <Input
+                          placeholder="Reason (optional)"
+                          className="h-9 text-xs w-40"
+                          value={declineReasonMap[a.id] || ""}
+                          onChange={(e) => setDeclineReasonMap((p) => ({ ...p, [a.id]: e.target.value }))}
+                        />
+                        <Button size="sm" variant="destructive" onClick={() => handleDecline(a)} disabled={processingId === a.id}>
+                          {processingId === a.id ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirm Decline"}
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => setActiveDeclineId(null)}>
+                          Cancel
+                        </Button>
+                      </div>
+                    ) : (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setSelectedDetailItem(a)}
+                          className="border-border text-foreground hover:bg-secondary"
+                        >
+                          View Details
+                        </Button>
+
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setActiveDeclineId(a.id)}
+                          className="text-rose-500 border-rose-500/30 hover:bg-rose-500/10"
+                        >
+                          <X className="mr-1 h-4 w-4" /> Decline
+                        </Button>
+
+                        <Button
+                          size="sm"
+                          onClick={() => handleApprove(a)}
+                          disabled={processingId === a.id}
+                          className="bg-teal-600 hover:bg-teal-500 text-white font-semibold"
+                        >
+                          {processingId === a.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Check className="mr-1 h-4 w-4" />}
+                          Approve
+                        </Button>
+                      </>
+                    )}
+                  </div>
+
                 </div>
-              </div>
-            </Panel>
-          ))}
+              </Panel>
+            )
+          })}
         </div>
       )}
 
+      {/* View Details Modal / Drawer */}
+      {selectedDetailItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-start justify-between border-b border-border pb-4">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
+                  {selectedDetailItem.type === "Commitment" ? "Capacity Offer Details" : "Capacity Request Details"}
+                </span>
+                <h3 className="text-lg font-bold text-foreground mt-1">{selectedDetailItem.detail}</h3>
+              </div>
+              <button
+                onClick={() => setSelectedDetailItem(null)}
+                className="rounded-full p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3 rounded-xl border border-border/80 bg-secondary/30 p-4">
+                <div>
+                  <span className="text-muted-foreground font-semibold">Submitted By:</span>
+                  <p className="text-sm font-bold text-foreground mt-0.5">{selectedDetailItem.submittedBy}</p>
+                </div>
+                <div>
+                  <span className="text-muted-foreground font-semibold">Company:</span>
+                  <p className="text-sm font-bold text-foreground mt-0.5">{session?.companyName || "Delta Refining Co."}</p>
+                </div>
+                <div>
+                  <span className="text-muted-foreground font-semibold">Resource Kind:</span>
+                  <p className="text-sm font-bold text-teal-600 dark:text-teal-400 mt-0.5">{selectedDetailItem.kind}</p>
+                </div>
+                <div>
+                  <span className="text-muted-foreground font-semibold">Volume / Quantity:</span>
+                  <p className="text-sm font-bold text-foreground mt-0.5">{selectedDetailItem.amount}</p>
+                </div>
+                {selectedDetailItem.region && (
+                  <div>
+                    <span className="text-muted-foreground font-semibold">Operational Region:</span>
+                    <p className="text-sm font-medium text-foreground mt-0.5">{selectedDetailItem.region}</p>
+                  </div>
+                )}
+                {selectedDetailItem.timeframe && (
+                  <div>
+                    <span className="text-muted-foreground font-semibold">Required Timeframe:</span>
+                    <p className="text-sm font-medium text-foreground mt-0.5">{selectedDetailItem.timeframe}</p>
+                  </div>
+                )}
+                {selectedDetailItem.window && (
+                  <div>
+                    <span className="text-muted-foreground font-semibold">Availability Window:</span>
+                    <p className="text-sm font-medium text-foreground mt-0.5">{selectedDetailItem.window}</p>
+                  </div>
+                )}
+                {selectedDetailItem.credits && (
+                  <div>
+                    <span className="text-muted-foreground font-semibold">Credit Estimate:</span>
+                    <p className="text-sm font-bold text-teal-600 dark:text-teal-400 mt-0.5">{selectedDetailItem.credits.toLocaleString()} cr</p>
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-teal-500/30 bg-teal-500/10 p-3 text-[11px] text-teal-700 dark:text-teal-300">
+                <strong>Operational Policy:</strong> Once approved, this proposal will be updated in Firestore and instantly made {selectedDetailItem.type === "Commitment" ? "LIVE in the network capacity pool" : "ACTIVE in the matching engine for automatic pairing"}.
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
+              <Button variant="ghost" size="sm" onClick={() => setSelectedDetailItem(null)}>
+                Close
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => handleDecline(selectedDetailItem)}
+                disabled={processingId === selectedDetailItem.id}
+                className="text-rose-500 border-rose-500/30 hover:bg-rose-500/10"
+              >
+                Decline Item
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => handleApprove(selectedDetailItem)}
+                disabled={processingId === selectedDetailItem.id}
+                className="bg-teal-600 hover:bg-teal-500 text-white font-semibold"
+              >
+                {processingId === selectedDetailItem.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Check className="mr-1 h-4 w-4" />}
+                Approve & Activate
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Recently Decided Log */}
       {Object.keys(decidedMap).length > 0 && (
-        <Panel title="Recently decided in this session">
-          <ul className="divide-y divide-border">
-            {Object.entries(decidedMap).map(([id, decision]) => (
-              <li key={id} className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
-                <span className="text-sm font-mono text-muted-foreground">Item {id.substring(0, 8)}</span>
-                <Tag tone={decision === "approved" ? "signal" : "crisis"}>{decision}</Tag>
+        <Panel title="Recent session decisions">
+          <ul className="divide-y divide-border text-xs">
+            {Object.entries(decidedMap).map(([id, info]) => (
+              <li key={id} className="flex items-center justify-between py-2.5">
+                <span className="font-mono text-muted-foreground">ID: {id.substring(0, 8)} ({info.type})</span>
+                <Tag tone={info.action === "approved" ? "signal" : "crisis"}>
+                  {info.action === "approved" ? "Approved & Activated" : "Declined"}
+                </Tag>
               </li>
             ))}
           </ul>
