@@ -17,6 +17,7 @@ export function MarketingHeader() {
     router.prefetch("/login")
     router.prefetch("/signup")
     router.prefetch("/about")
+    router.prefetch("/how-it-works")
   }, [router])
 
   useEffect(() => {
@@ -30,7 +31,7 @@ export function MarketingHeader() {
 
   const isHomeActive = pathname === "/" && (!activeHash || activeHash === "" || activeHash === "#")
   const isAboutActive = pathname === "/about"
-  const isHowActive = pathname === "/" && activeHash === "#how"
+  const isHowActive = pathname === "/how-it-works"
   const isNetworkActive = pathname === "/" && activeHash === "#network"
   const isDifferentActive = pathname === "/" && activeHash === "#different"
 
@@ -57,7 +58,7 @@ export function MarketingHeader() {
             Home
           </Link>
           <Link
-            href="/#how"
+            href="/how-it-works"
             className={cn(linkBaseClass, isHowActive ? activeClass : inactiveClass)}
           >
             How it works
