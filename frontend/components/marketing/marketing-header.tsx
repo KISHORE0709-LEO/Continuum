@@ -1,19 +1,44 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { Logo } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { cn } from "@/lib/utils"
 
 export function MarketingHeader() {
   const router = useRouter()
+  const pathname = usePathname()
+  const [activeHash, setActiveHash] = useState("")
 
   useEffect(() => {
     router.prefetch("/login")
     router.prefetch("/signup")
+    router.prefetch("/about")
   }, [router])
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setActiveHash(window.location.hash)
+      const handleHash = () => setActiveHash(window.location.hash)
+      window.addEventListener("hashchange", handleHash)
+      return () => window.removeEventListener("hashchange", handleHash)
+    }
+  }, [])
+
+  const isHomeActive = pathname === "/" && (!activeHash || activeHash === "" || activeHash === "#")
+  const isAboutActive = pathname === "/about"
+  const isHowActive = pathname === "/" && activeHash === "#how"
+  const isNetworkActive = pathname === "/" && activeHash === "#network"
+  const isDifferentActive = pathname === "/" && activeHash === "#different"
+
+  const linkBaseClass = "rounded-full px-4 py-1.5 text-xs transition-all"
+  const inactiveClass =
+    "font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 hover:text-slate-950 dark:hover:bg-slate-800 dark:hover:text-white"
+  const activeClass =
+    "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold hover:bg-emerald-500/20"
 
   return (
     <header className="sticky top-0 z-50 w-full border-none border-b-0 bg-transparent px-6 py-4 shadow-none outline-none backdrop-blur-xs sm:px-10">
@@ -26,26 +51,32 @@ export function MarketingHeader() {
         {/* Center Capsule: ONLY Navigation Links with Green Border */}
         <nav className="hidden items-center gap-1.5 rounded-full border-2 border-emerald-500/60 dark:border-emerald-400/60 bg-white/90 dark:bg-slate-900/90 px-5 py-2 shadow-lg shadow-emerald-950/10 backdrop-blur-xl transition-all md:flex">
           <Link
+            href="/"
+            className={cn(linkBaseClass, isHomeActive ? activeClass : inactiveClass)}
+          >
+            Home
+          </Link>
+          <Link
             href="/#how"
-            className="rounded-full px-4 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-all hover:bg-slate-100 hover:text-slate-950 dark:hover:bg-slate-800 dark:hover:text-white"
+            className={cn(linkBaseClass, isHowActive ? activeClass : inactiveClass)}
           >
             How it works
           </Link>
           <Link
             href="/#network"
-            className="rounded-full px-4 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-all hover:bg-slate-100 hover:text-slate-950 dark:hover:bg-slate-800 dark:hover:text-white"
+            className={cn(linkBaseClass, isNetworkActive ? activeClass : inactiveClass)}
           >
             The network
           </Link>
           <Link
             href="/#different"
-            className="rounded-full px-4 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-all hover:bg-slate-100 hover:text-slate-950 dark:hover:bg-slate-800 dark:hover:text-white"
+            className={cn(linkBaseClass, isDifferentActive ? activeClass : inactiveClass)}
           >
             Why it&apos;s different
           </Link>
           <Link
             href="/about"
-            className="rounded-full bg-emerald-500/10 px-4 py-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 transition-all hover:bg-emerald-500/20"
+            className={cn(linkBaseClass, isAboutActive ? activeClass : inactiveClass)}
           >
             About
           </Link>

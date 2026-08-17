@@ -233,10 +233,10 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
       {!selectedRole ? (
         <div className="animate-rise space-y-8 text-center">
           <div className="max-w-xl mx-auto">
-            <h1 className="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+            <h1 className="text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
               Join Continuum
             </h1>
-            <p className="mt-2.5 text-sm sm:text-base leading-relaxed text-slate-600 font-medium">
+            <p className="mt-2.5 text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300 font-medium">
               Select your role to access your dedicated operational workspace.
             </p>
           </div>
@@ -279,7 +279,7 @@ export function RoleAuthFlow({ initialMode = "login" }: { initialMode?: "login" 
             })}
           </div>
 
-          <div className="pt-2 text-xs font-semibold text-slate-500">
+          <div className="pt-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
             Click any role box above to proceed to authentication.
           </div>
         </div>
