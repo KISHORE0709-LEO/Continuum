@@ -44,7 +44,7 @@ export default function AboutPage() {
   const [copiedEmail, setCopiedEmail] = useState(false)
 
   const handleCopyEmail = () => {
-    navigator.clipboard.writeText("kishore.dev@example.com")
+    navigator.clipboard.writeText("kishoremurali0726@gmail.com")
     setCopiedEmail(true)
     setTimeout(() => setCopiedEmail(false), 2500)
   }
