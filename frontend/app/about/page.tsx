@@ -102,7 +102,7 @@ export default function AboutPage() {
 
                 {/* 1. GitHub */}
                 <a
-                  href="https://github.com"
+                  href="https://github.com/KISHORE0709-LEO"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="GitHub Profile"
@@ -113,7 +113,7 @@ export default function AboutPage() {
 
                 {/* 2. LinkedIn */}
                 <a
-                  href="https://linkedin.com/"
+                  href="https://www.linkedin.com/in/m-kishore-417b8b193/"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="LinkedIn Profile"
@@ -124,7 +124,7 @@ export default function AboutPage() {
 
                 {/* 3. Website */}
                 <a
-                  href="https://kishore.dev"
+                  href="https://m-kishore-07.vercel.app/"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Personal Website"
@@ -135,7 +135,7 @@ export default function AboutPage() {
 
                 {/* 4. Twitter / X */}
                 <a
-                  href="https://twitter.com"
+                  href="https://x.com/kishore_0709"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Twitter X Profile"
